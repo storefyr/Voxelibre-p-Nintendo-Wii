@@ -11,8 +11,8 @@ USB_PATH=""
 
 usage() {
 	printf 'Brug: %s [--usb-sti MONTERINGSSTI]\n' "$0"
-	printf '%s\n' 'Bygger og validerer artefakter/konceptbevis.wbfs.'
-	printf '%s\n' '--usb-sti kopierer til wbfs/konceptbevis [KBPP01]/KBPP01.wbfs.'
+	printf '%s\n' 'Bygger og validerer konceptbevis og kontrolWBFS.'
+	printf '%s\n' '--usb-sti kopierer begge til wbfs med DiscID i filnavnene.'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -129,42 +129,68 @@ export PATH="$TOOLS_DIR/tools/bin:$DEVKITPPC/bin:$PATH"
 export PAGER=cat
 WIT="$TOOLS_DIR/wit-v3.05a-r8638-x86_64/bin/wit"
 
+build_wbfs() {
+	local source=$1
+	local output=$2
+	local disc_id=$3
+	local title=$4
+	local extraction=$5
+
+	"$WIT" copy --overwrite --id "$disc_id" --name "$title" --region EUROPE \
+		"$source" "$output"
+	"$WIT" verify "$output"
+	mkdir -p "$extraction"
+	"$WIT" extract --overwrite "$output" "$extraction"
+	python3 "$ROOT_DIR/scripts/valider_artefakter.py" \
+		--dol "$source/sys/main.dol" \
+		--wbfs "$output" \
+		--udpakning "$extraction" \
+		--skabelon "$source" \
+		--id "$disc_id" \
+		--titel "$title"
+}
+
+copy_usb() {
+	local source=$1
+	local destination=$2
+
+	if [[ -e "$destination" ]] && ! cmp -s "$source" "$destination"; then
+		printf 'Afviser overskrivning af en afvigende fil: %s\n' "$destination" >&2
+		return 1
+	fi
+	cp --sparse=always "$source" "$destination"
+	cmp "$source" "$destination"
+	printf 'USBkopi: %s\n' "$destination"
+}
+
 make -C "$ROOT_DIR/program" clean
 make -C "$ROOT_DIR/program" all
 cp -a "$BUILD_DIR/skabelon/composing-template" "$BUILD_DIR/fst"
+cp -a "$BUILD_DIR/skabelon/composing-template" "$BUILD_DIR/kontrol-fst"
 cp "$ROOT_DIR/program/konceptbevis.dol" "$BUILD_DIR/fst/sys/main.dol"
 
-"$WIT" copy --overwrite --id KBPP01 --name konceptbevis --region EUROPE \
-	"$BUILD_DIR/fst" "$BUILD_DIR/konceptbevis.wbfs"
-"$WIT" verify "$BUILD_DIR/konceptbevis.wbfs"
-mkdir -p "$BUILD_DIR/udpakning"
-"$WIT" extract --overwrite "$BUILD_DIR/konceptbevis.wbfs" "$BUILD_DIR/udpakning"
-python3 "$ROOT_DIR/scripts/valider_artefakter.py" \
-	--dol "$ROOT_DIR/program/konceptbevis.dol" \
-	--wbfs "$BUILD_DIR/konceptbevis.wbfs" \
-	--udpakning "$BUILD_DIR/udpakning" \
-	--skabelon "$BUILD_DIR/fst"
+build_wbfs "$BUILD_DIR/fst" "$BUILD_DIR/konceptbevis.wbfs" \
+	KBPP01 konceptbevis "$BUILD_DIR/udpakning"
+build_wbfs "$BUILD_DIR/kontrol-fst" "$BUILD_DIR/kontrol.wbfs" \
+	KBCP01 kontrol "$BUILD_DIR/kontrol-udpakning"
 
+CONCEPT_ARTIFACT="$ARTIFACT_DIR/konceptbevis [KBPP01].wbfs"
+CONTROL_ARTIFACT="$ARTIFACT_DIR/kontrol [KBCP01].wbfs"
 cp "$ROOT_DIR/program/konceptbevis.dol" "$ARTIFACT_DIR/konceptbevis.dol"
-cp --sparse=always "$BUILD_DIR/konceptbevis.wbfs" "$ARTIFACT_DIR/konceptbevis.wbfs"
+cp --sparse=always "$BUILD_DIR/konceptbevis.wbfs" "$CONCEPT_ARTIFACT"
+cp --sparse=always "$BUILD_DIR/kontrol.wbfs" "$CONTROL_ARTIFACT"
 (
 	cd "$ARTIFACT_DIR"
-	sha256sum konceptbevis.dol konceptbevis.wbfs > SHA256SUMS
+	sha256sum konceptbevis.dol 'konceptbevis [KBPP01].wbfs' 'kontrol [KBCP01].wbfs' > SHA256SUMS
 )
 
 if [[ -n "$USB_PATH" ]]; then
-	USB_DIRECTORY="$USB_PATH/wbfs/konceptbevis [KBPP01]"
-	USB_DESTINATION="$USB_DIRECTORY/KBPP01.wbfs"
-	if [[ -e "$USB_DESTINATION" ]] && ! cmp -s "$ARTIFACT_DIR/konceptbevis.wbfs" "$USB_DESTINATION"; then
-		printf 'Afviser overskrivning af en afvigende fil: %s\n' "$USB_DESTINATION" >&2
-		exit 1
-	fi
-	mkdir -p "$USB_DIRECTORY"
-	cp --sparse=always "$ARTIFACT_DIR/konceptbevis.wbfs" "$USB_DESTINATION"
-	cmp "$ARTIFACT_DIR/konceptbevis.wbfs" "$USB_DESTINATION"
-	printf 'USBkopi: %s\n' "$USB_DESTINATION"
+	mkdir -p "$USB_PATH/wbfs"
+	copy_usb "$CONCEPT_ARTIFACT" "$USB_PATH/wbfs/konceptbevis [KBPP01].wbfs"
+	copy_usb "$CONTROL_ARTIFACT" "$USB_PATH/wbfs/kontrol [KBCP01].wbfs"
 fi
 
 printf 'DOL: %s\n' "$ARTIFACT_DIR/konceptbevis.dol"
-printf 'WBFS: %s\n' "$ARTIFACT_DIR/konceptbevis.wbfs"
+printf 'WBFS: %s\n' "$CONCEPT_ARTIFACT"
+printf 'KontrolWBFS: %s\n' "$CONTROL_ARTIFACT"
 cat "$ARTIFACT_DIR/SHA256SUMS"

@@ -50,15 +50,15 @@ def validate_wbfs(data):
     return sector_size
 
 
-def validate_disc(extracted):
+def validate_disc(extracted, expected_id, expected_title):
     header = (extracted / "disc/header.bin").read_bytes()
     region = (extracted / "disc/region.bin").read_bytes()
     boot = (extracted / "sys/boot.bin").read_bytes()
     require(len(header) >= 0x60, "Discheaderen er for kort")
-    require(header[:6] == b"KBPP01", "DiscID er ikke KBPP01")
-    require(boot[:6] == b"KBPP01", "BootID er ikke KBPP01")
+    require(header[:6] == expected_id.encode("ascii"), f"DiscID er ikke {expected_id}")
+    require(boot[:6] == expected_id.encode("ascii"), f"BootID er ikke {expected_id}")
     title = header[0x20:0x60].rstrip(b"\0").decode("ascii")
-    require(title == "konceptbevis", "Disc titlen er ikke konceptbevis")
+    require(title == expected_title, f"Disctitlen er ikke {expected_title}")
     require(boot[0x20:0x60].rstrip(b"\0").decode("ascii") == title,
         "Disc og boot har forskellige titler")
     require(len(region) == 32, "Regionsfeltet har forkert længde")
@@ -71,25 +71,27 @@ def run(args):
     wbfs_data = args.wbfs.read_bytes()
     entry_point, section_count = validate_dol(dol_data)
     sector_size = validate_wbfs(wbfs_data)
-    title = validate_disc(args.udpakning)
+    title = validate_disc(args.udpakning, args.id, args.titel)
     extracted_dol = (args.udpakning / "sys/main.dol").read_bytes()
     extracted_apploader = (args.udpakning / "sys/apploader.img").read_bytes()
     source_apploader = (args.skabelon / "sys/apploader.img").read_bytes()
-    require(extracted_dol == dol_data, "Udpakkede main.dol afviger fra det byggede DOL")
+    require(extracted_dol == dol_data, "Udpakkede main.dol afviger fra det forventede DOL")
     require(extracted_apploader == source_apploader, "Apploaderen er ændret")
 
     print(f"DOL: {section_count} afsnit og startpunkt 0x{entry_point:08x} er gyldige")
     print(f"WBFS: magi og sektorjustering er gyldige ved {sector_size} byte")
-    print(f"Disk: {title}, KBPP01 og EUROPE er gyldige")
+    print(f"Disk: {title}, {args.id} og EUROPE er gyldige")
     print("Kontrol af udpakning: main.dol og apploader.img er byteidentiske med kilderne")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Valider konceptbevisets DOL og WBFS")
+    parser = argparse.ArgumentParser(description="Valider DOL og WBFS")
     parser.add_argument("--dol", type=Path, required=True)
     parser.add_argument("--wbfs", type=Path, required=True)
     parser.add_argument("--udpakning", type=Path, required=True)
     parser.add_argument("--skabelon", type=Path, required=True)
+    parser.add_argument("--id", default="KBPP01")
+    parser.add_argument("--titel", default="konceptbevis")
     args = parser.parse_args()
     try:
         run(args)

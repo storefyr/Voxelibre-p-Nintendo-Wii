@@ -1,58 +1,70 @@
-# Validering af konceptbeviset
+# Validering af konceptbeviset og kontrollen
 
 ## Automatisk resultat
 
-To på hinanden følgende bygninger er gennemført med samme resultat. Følgende kontroller er bestået:
+To på hinanden følgende bygninger er gennemført med samme resultat. Følgende kontroller er bestået for begge WBFSfiler:
 
-| Kontrol | Resultat |
-| --- | --- |
-| Kompilering med `-Wall -Wextra -Werror` | Bestået |
-| DOLafsnit og filgrænser | To indlæste afsnit, alle inden for filen |
-| DOLjustering og hukommelsesadresser | 32bytejustering og gyldige adresser på Wii |
-| DOLstartpunkt | `0x80003f00` inde i et tekstafsnit |
-| WBFSmagi og sektorjustering | Gyldig med sektorer på 512 byte |
-| WIT partitionsverifikation | `+OK` for `DATA` og `KBPP01` |
-| DiscID og bootID | `KBPP01` |
-| Disk og startsektor | Begge har titlen `konceptbevis` |
-| Region | `EUROPE` |
-| Videotilstand i kilden | `TVPal576IntDfScale`, PAL 50 Hz |
-| Udpakkede `main.dol` | Byteidentisk med det byggede DOL |
-| Udpakkede `apploader.img` | Byteidentisk med skabelonens åbne apploader |
-| Gentagen bygning | Identiske SHA256værdier |
-| Automatisk USBkopi | Byteidentisk med det validerede artefakt |
+| Kontrol | Konceptbevis | Kontrol |
+| --- | --- | --- |
+| DiscID og bootID | `KBPP01` | `KBCP01` |
+| Disk og startsektor | `konceptbevis` | `kontrol` |
+| Region | `EUROPE` | `EUROPE` |
+| WIT partitionsverifikation | `+OK` | `+OK` |
+| WBFSmagi og sektorjustering | 512 byte | 512 byte |
+| DOLafsnit | To gyldige afsnit | To gyldige afsnit |
+| DOLstartpunkt | `0x80003f00` | `0x80004000` |
+| Udpakkede `main.dol` | Byteidentisk med kilden | Byteidentisk med kilden |
+| Udpakkede `apploader.img` | Byteidentisk med skabelonen | Byteidentisk med skabelonen |
+
+Kompilering med `-Wall -Wextra -Werror` er bestået. DOLafsnittene har gyldige filgrænser, 32bytejustering og Wiiadresser. Startpunkterne ligger i tekstafsnit.
+
+Forskellen mellem startpunkterne er en observation, ikke en dokumenteret årsag til frysningen.
 
 ## Artefaktidentitet
 
 ```text
 7b8390443f48255f09493263ee011c034f8646ec6222743f7ce37c0ff60dc596  konceptbevis.dol
-e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec  konceptbevis.wbfs
+e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec  konceptbevis [KBPP01].wbfs
+ff3c749f9c9a6117998b956eca36baa18b335c7745903f0e5fb5771a2b1c00d7  kontrol [KBCP01].wbfs
 ```
 
-WBFSfilen fylder 6 MiB som enkeltfil og skal ikke opdeles ved FAT32.
+Begge WBFSfiler fylder 6 MiB som enkeltfiler og skal ikke opdeles ved FAT32. Gentagen bygning gav identiske SHA256værdier. Begge automatiske USBkopier var byteidentiske med artefakterne.
 
 ## Udførte kommandoer
 
-Hovedbygningen og den gentagne bygning med USBkopi blev kørt som:
+Den første og den gentagne bygning med USBkopi blev kørt som:
 
 ```bash
-VOXELIBRE_PACKAGE_CACHE=/tmp/voxelibre-konceptbevis-006756/pakkecache ./scripts/byg_konceptbevis.sh
-VOXELIBRE_PACKAGE_CACHE=/tmp/voxelibre-konceptbevis-006756/pakkecache ./scripts/byg_konceptbevis.sh --usb-sti /tmp/voxelibre-usbtest-006756
+VOXELIBRE_PACKAGE_CACHE=/tmp/voxelibre-kontrol-006756/pakkecache ./scripts/byg_konceptbevis.sh
+VOXELIBRE_PACKAGE_CACHE=/tmp/voxelibre-kontrol-006756/pakkecache ./scripts/byg_konceptbevis.sh --usb-sti /tmp/voxelibre-kontrol-usb-006756
 ```
 
 De officielle pakkeværter afviste sandkassens forespørgsler. Den midlertidige løsning var derfor et forudfyldt pakkemellemlager fra `wii.leseratte10.de`, mens selve byggescriptet kun indeholder de officielle adresser. Alle pakker blev kontrolleret mod fastlåste SHA256værdier. Mellemlageret og USBtestmappen er ikke versionsstyret og fjernes efter afsluttet validering.
 
-## Åben destinationsprøve
+## Udført destinationsprøve
 
-**Fysisk afprøvning på Nintendo Wii PAL med USBLoader GX er ikke udført.**
+`konceptbevis [KBPP01].wbfs` er afprøvet på Nintendo Wii PAL med USBLoader GX:
 
-Hypotesen er dermed teknisk sandsynliggjort, men ikke endeligt bevist på destinationsmaskinellen.
+1. Filen kunne vises og vælges i loaderens oversigt.
+2. Loaderens skærm med HOME og START kunne vises.
+3. Efter START opstod sort skærm og en frosset Wii.
+4. Maskinen kunne genstartes fysisk med tænd/slukknappen.
+5. USBkopiens SHA256 matchede `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec`.
 
-Den fysiske prøve skal bekræfte:
+Dette er et programnedbrud, ikke en muret Wii. Resultatet viser ikke, om fejlen ligger i DOLfilen, apploaderen, discskabelonen eller cIOSkombinationen.
 
-1. At USBLoader GX genkender `wbfs/konceptbevis [KBPP01]/KBPP01.wbfs`.
-2. At start ikke giver sort skærm eller tilbagefald til USBLoader GX.
-3. At teksten `KONCEPTBEVIS.WBFS` og `PAL 50 HZ - WBFS START ER OK` vises.
-4. At `Sekunder` stiger omtrent én gang i sekundet.
-5. At HOME har den forventede afslutningsadfærd.
+En direkte DOLprøve gennem Homebrew Channel blev forsøgt, men programikonet viste sig ikke på det testede USBdrev. Den prøve er derfor inkonklusiv og må ikke bruges som dokumentation for DOLfilens virkemåde.
 
-Ved afvigelse skal versionen af USBLoader GX, versionen af cIOS, TVtilstand, observeret fejl og artefaktens SHA256 noteres til den næste stokastiske symbolsyntetisator.
+## Næste destinationsprøve
+
+**`kontrol [KBCP01].wbfs` er ikke afprøvet fysisk endnu.**
+
+Filen skal lægges direkte under `wbfs` og startes gennem USBLoader GX. Kontrollen beholder skabelonens originale `main.dol`, som er beregnet til at indlæse Homebrew Channel.
+
+| Observeret resultat | Efterfølgende fejlspor |
+| --- | --- |
+| Menu fra Homebrew Channel | Discstarten kan fungere. Undersøg konceptbevisets DOL, hukommelseslayout og videoinitialisering. |
+| Sort skærm og frysning | Undersøg apploaderen, discskabelonen og cIOSkombinationen, som også påvirker skabelonens originale program. |
+| Anden fejlmeddelelse | Notér meddelelsen ordret sammen med versionerne af USBLoader GX og cIOS. |
+
+Der skal ikke installeres WADfiler eller ændres cIOS under denne kontrol.
