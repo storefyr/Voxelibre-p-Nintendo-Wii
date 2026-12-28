@@ -18,7 +18,7 @@ Inspektion af den sidstnævnte fil viste imidlertid, at den ikke var en direkte 
 
 Den efterfølgende direkte `direkte-pal [TMPLTP].wbfs` blev også startet fra spiloversigten og gav sort skærm og frysning. Den var dannet direkte fra HackMiis ISO med region `EUROPE` og datapartition ved `0x50000`. Dermed fejler både FSTgenskabelsen og den direkte ISOkonvertering. Region eller FSTgenskabelse alene er ikke årsagen.
 
-Referencekontrollen er gennemført med **USBLoader GX 3.0**: kommercielle WBFSspil starter normalt på samme Wii og USBdrev. En generel fejl i USBdrev eller cIOS er derfor ikke hovedårsagen. Fejlsporet er metadata i de egne discbilleder, apploader eller IOSvalg.
+Referencekontrollen er gennemført med **USBLoader GX 3.0**: kommercielle WBFSspil starter normalt på samme Wii og USBdrev. En generel fejl i USBdrevet er derfor usandsynlig, men cIOS kan stadig være involveret gennem det enkelte spils IOSvalg. Fejlsporet er metadata i de egne discbilleder, apploader eller IOSvalg.
 
 ## Næste fysiske kontrol
 

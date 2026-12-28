@@ -20,7 +20,7 @@ Næste kontrol skal afgøre, om loaderen bruger forskellige IOSindstillinger for
 3. Åbn **Settings**, og vælg **Game Load**.
 4. Find **Game IOS**, og notér den viste værdi.
 5. Gå tilbage uden at ændre eller gemme noget.
-6. Gentag trin 2–5 for et kommercielt spil, som starter normalt.
+6. Vælg derefter et kommercielt spil, som starter normalt. Åbn **Settings**, vælg **Game Load**, og notér **Game IOS**. Gå tilbage uden at ændre eller gemme noget.
 7. Notér også loaderens fulde revisionsnummer, for eksempel `r1271`, `r1272` eller `r1280`, hvis det vises.
 
 Start ikke `direkte-pal` under denne aflæsning. Der skal ikke åbnes Homebrew Launcher, installeres WADfiler eller ændres cIOS.

@@ -118,7 +118,7 @@ Kilder: [USBLoader GX GameBooter.cpp](https://github.com/wiidev/usbloadergx/blob
 
 ## Gennemført kommerciel referencekontrol
 
-Kommercielle WBFSspil starter normalt med **USBLoader GX 3.0** på samme Wii og USBdrev. En generel fejl i USBdrev eller cIOS er derfor ikke hovedårsagen. Fejlsporet er metadata i de egne discbilleder, apploader eller IOSvalg.
+Kommercielle WBFSspil starter normalt med **USBLoader GX 3.0** på samme Wii og USBdrev. En generel fejl i USBdrevet er derfor usandsynlig, men cIOS kan stadig være involveret gennem det enkelte spils IOSvalg. Fejlsporet er metadata i de egne discbilleder, apploader eller IOSvalg.
 
 ## Næste destinationsprøve: IOSsammenligning
 
