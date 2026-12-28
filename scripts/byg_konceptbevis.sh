@@ -11,8 +11,8 @@ USB_PATH=""
 
 usage() {
 	printf 'Brug: %s [--usb-sti MONTERINGSSTI]\n' "$0"
-	printf '%s\n' 'Bygger og validerer konceptbevis og kontrolWBFS.'
-	printf '%s\n' '--usb-sti kopierer begge til wbfs med DiscID i filnavnene.'
+	printf '%s\n' 'Bygger og validerer konceptbevis, kontrolWBFS og originalkontrol.'
+	printf '%s\n' '--usb-sti kopierer alle tre til wbfs med DiscID i filnavnene.'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -150,6 +150,25 @@ build_wbfs() {
 		--titel "$title"
 }
 
+build_original_wbfs() {
+	local source=$1
+	local output=$2
+	local extraction=$3
+
+	"$WIT" copy --overwrite "$source" "$output"
+	"$WIT" verify "$output"
+	mkdir -p "$extraction"
+	"$WIT" extract --overwrite "$output" "$extraction"
+	python3 "$ROOT_DIR/scripts/valider_artefakter.py" \
+		--dol "$source/sys/main.dol" \
+		--wbfs "$output" \
+		--udpakning "$extraction" \
+		--skabelon "$source" \
+		--id TMPLTP \
+		--titel "Sample Template ISO" \
+		--region JAPAN
+}
+
 copy_usb() {
 	local source=$1
 	local destination=$2
@@ -167,30 +186,37 @@ make -C "$ROOT_DIR/program" clean
 make -C "$ROOT_DIR/program" all
 cp -a "$BUILD_DIR/skabelon/composing-template" "$BUILD_DIR/fst"
 cp -a "$BUILD_DIR/skabelon/composing-template" "$BUILD_DIR/kontrol-fst"
+cp -a "$BUILD_DIR/skabelon/composing-template" "$BUILD_DIR/original-fst"
 cp "$ROOT_DIR/program/konceptbevis.dol" "$BUILD_DIR/fst/sys/main.dol"
 
 build_wbfs "$BUILD_DIR/fst" "$BUILD_DIR/konceptbevis.wbfs" \
 	KBPP01 konceptbevis "$BUILD_DIR/udpakning"
 build_wbfs "$BUILD_DIR/kontrol-fst" "$BUILD_DIR/kontrol.wbfs" \
 	KBCP01 kontrol "$BUILD_DIR/kontrol-udpakning"
+build_original_wbfs "$BUILD_DIR/original-fst" "$BUILD_DIR/original.wbfs" \
+	"$BUILD_DIR/original-udpakning"
 
 CONCEPT_ARTIFACT="$ARTIFACT_DIR/konceptbevis [KBPP01].wbfs"
 CONTROL_ARTIFACT="$ARTIFACT_DIR/kontrol [KBCP01].wbfs"
+ORIGINAL_ARTIFACT="$ARTIFACT_DIR/original [TMPLTP].wbfs"
 cp "$ROOT_DIR/program/konceptbevis.dol" "$ARTIFACT_DIR/konceptbevis.dol"
 cp --sparse=always "$BUILD_DIR/konceptbevis.wbfs" "$CONCEPT_ARTIFACT"
 cp --sparse=always "$BUILD_DIR/kontrol.wbfs" "$CONTROL_ARTIFACT"
+cp --sparse=always "$BUILD_DIR/original.wbfs" "$ORIGINAL_ARTIFACT"
 (
 	cd "$ARTIFACT_DIR"
-	sha256sum konceptbevis.dol 'konceptbevis [KBPP01].wbfs' 'kontrol [KBCP01].wbfs' > SHA256SUMS
+	sha256sum konceptbevis.dol 'konceptbevis [KBPP01].wbfs' 'kontrol [KBCP01].wbfs' 'original [TMPLTP].wbfs' > SHA256SUMS
 )
 
 if [[ -n "$USB_PATH" ]]; then
 	mkdir -p "$USB_PATH/wbfs"
 	copy_usb "$CONCEPT_ARTIFACT" "$USB_PATH/wbfs/konceptbevis [KBPP01].wbfs"
 	copy_usb "$CONTROL_ARTIFACT" "$USB_PATH/wbfs/kontrol [KBCP01].wbfs"
+	copy_usb "$ORIGINAL_ARTIFACT" "$USB_PATH/wbfs/original [TMPLTP].wbfs"
 fi
 
 printf 'DOL: %s\n' "$ARTIFACT_DIR/konceptbevis.dol"
 printf 'WBFS: %s\n' "$CONCEPT_ARTIFACT"
 printf 'KontrolWBFS: %s\n' "$CONTROL_ARTIFACT"
+printf 'Originalkontrol: %s\n' "$ORIGINAL_ARTIFACT"
 cat "$ARTIFACT_DIR/SHA256SUMS"

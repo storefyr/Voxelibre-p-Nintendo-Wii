@@ -8,24 +8,22 @@ Det endelige sigte er stadig `Voxelibre.wbfs`, men Voxelibre bygges først vider
 
 ## Status
 
-`konceptbevis [KBPP01].wbfs` er afprøvet på Wii PAL. USBLoader GX kunne vise og vælge filen. Efter START opstod sort skærm og en frosset Wii, som kunne genstartes med tænd/slukknappen. USBkopiens SHA256 matchede det versionsstyrede artefakt.
+`konceptbevis [KBPP01].wbfs` kunne vælges i USBLoader GX, men START gav sort skærm og frysning. USBkopiens SHA256 matchede artefakten.
 
-Den løse fil `/konceptbevis/boot.dol` på 315.008 byte er startet gennem USBLoader GX’ Homebrew Launcher. Programmets tekst og sekunderæller virkede. Det dokumenterer DOLfilen og PALvideoinitialiseringen, men ikke WBFSstarten. Efter HOME opstod et sort skærmbillede med en bred rød kant uden tekst og en frosset Wii. Årsagen til HOMEfejlen er ikke fastlagt.
+Den løse `/konceptbevis/boot.dol` på 315.008 byte virkede gennem USBLoader GX’ Homebrew Launcher med tekst og sekunderæller. Det dokumenterer DOLfilen og PALvideoinitialiseringen, men ikke WBFSstarten. Efter HOME opstod sort skærm med en bred rød kant uden tekst og frysning. Årsagen til HOMEfejlen er ikke fastlagt.
 
-En ny `kontrol [KBCP01].wbfs` er fremstillet for at isolere fejlen uden Homebrew Channels filvisning. Dens fysiske prøve er ikke udført endnu. Se [VALIDERING.md](VALIDERING.md).
+Også `kontrol [KBCP01].wbfs` med skabelonens originale `main.dol` gav sort skærm og frysning fra spiloversigten. Da begge patchede WBFSfiler fejler, mens den løse DOL virker, er den fælles discstart, apploaderen, discskabelonen eller cIOSkombinationen nu hovedmistænkt.
 
 ## Næste fysiske kontrol
 
-Læg `kontrol [KBCP01].wbfs` direkte i mappen `wbfs` på USBlagerpinden. Start filen fra USBLoader GX’ **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher.
+`original [TMPLTP].wbfs` er fremstillet uden ændringer af ID, titel eller region. Den beholder skabelonens originale `main.dol`, titlen `Sample Template ISO` og regionen `JAPAN`.
 
-Kontrollen bruger samme apploader og WBFSmetode som konceptbeviset, men skabelonens originale `main.dol`. Det originale program viser `Loading The Homebrew Channel...` og er beregnet til at indlæse Homebrew Channel, som er installeret.
+Læg filen direkte i mappen `wbfs`, og start den fra USBLoader GX’ **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher.
 
-- En Homebrew Channelmenu viser, at discstarten kan fungere. Da den løse konceptbevisDOL også virker, skal forskellene mellem WBFSfilerne, DOLhukommelseslayoutet og discmetadata undersøges.
-- Sort skærm og frysning viser, at fejlen også rammer skabelonens originale program. Apploaderen, discskabelonen og cIOSkombinationen bliver derefter hovedmistænkt.
+- `Loading The Homebrew Channel...` og en efterfølgende Homebrew Channelmenu viser, at den upatchet discstart kan fungere. Forskellene mellem den upatchet original og den patchede kontrol skal derefter undersøges.
+- Sort skærm og frysning viser, at også den upatchet grundskabelon fejler. Apploaderen, grundskabelonen og cIOSkombinationen bliver derefter hovedmistænkt.
 
-Der skal ikke installeres WADfiler eller ændres cIOS under kontrollen.
-
-En selvstændig vejledning og ét script til download, kontrolsum og USBplacering findes i [KONTROL.md](KONTROL.md). Vejledningen kan læses uden kendskab til de øvrige dokumenter.
+Der skal ikke installeres WADfiler eller ændres cIOS under kontrollen. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde dokumentation findes i [VALIDERING.md](VALIDERING.md).
 
 ## Bygning
 
@@ -35,16 +33,17 @@ Krav er Linux x86_64 samt `curl`, `tar`, `zstd`, `python3`, `make` og `sha256sum
 ./scripts/byg_konceptbevis.sh
 ```
 
-Byggescriptet henter fastlåste værktøjer ved første kørsel, kontrollerer alle hentede filer med SHA256, bygger begge WBFSfiler og validerer resultaterne. Værktøjer og mellemfiler lægges under `.bygning/`.
+Byggescriptet henter fastlåste værktøjer ved første kørsel, kontrollerer alle hentede filer med SHA256, bygger alle tre WBFSfiler og validerer resultaterne. Værktøjer og mellemfiler lægges under `.bygning/`.
 
 Resultater:
 
 - `artefakter/konceptbevis.dol`
 - `artefakter/konceptbevis [KBPP01].wbfs`
 - `artefakter/kontrol [KBCP01].wbfs`
+- `artefakter/original [TMPLTP].wbfs`
 - `artefakter/SHA256SUMS`
 
-Artefakterne er også versionsstyret, så færdige WBFSfiler kan hentes uden en lokal bygning.
+Artefakterne er også versionsstyrede, så færdige WBFSfiler kan hentes uden en lokal bygning.
 
 ## Automatisk USBkopiering
 
@@ -59,6 +58,7 @@ Destinationsstierne bliver:
 ```text
 wbfs/konceptbevis [KBPP01].wbfs
 wbfs/kontrol [KBCP01].wbfs
+wbfs/original [TMPLTP].wbfs
 ```
 
 En eksisterende og afvigende destinationsfil overskrives ikke. Kopierne sammenlignes bagefter med de validerede artefakter.
@@ -80,9 +80,9 @@ Tælleren `Sekunder` skal stige omtrent én gang i sekundet. Programmet vælger 
 1. `program/source/main.c` kompileres med devkitPPC og libogc.
 2. `elf2dol` frembringer det selvstændige program til Wii som DOL.
 3. Konceptbevisets DOL lægges som `sys/main.dol` i den åbne diskskabelon fra HackMii.
-4. Kontrollen beholder skabelonens originale `sys/main.dol`.
-5. WIT ændrer ID, titel og europaregion, opdaterer kontrolsummer og laver falske signaturer for ticket og TMD.
-6. WIT skriver begge WBFSfiler, verificerer partitionskontrolsummer og pakker filerne ud igen.
+4. Den patchede kontrol og originalkontrollen beholder skabelonens originale `sys/main.dol`.
+5. WIT patcher ID, titel og region for de to første WBFSfiler. Originalkontrollen dannes uden disse patchinger.
+6. WIT skriver alle tre WBFSfiler, verificerer partitionskontrolsummer og pakker filerne ud igen.
 7. `scripts/valider_artefakter.py` kontrollerer DOLafsnit, startpunkter, diskmetadata og byteidentitet efter udpakning.
 
 Kilder og licenser for den medfølgende apploader er beskrevet i [tredjepart/KILDE.md](tredjepart/KILDE.md).
