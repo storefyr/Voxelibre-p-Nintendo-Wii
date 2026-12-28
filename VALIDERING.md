@@ -104,16 +104,26 @@ Efter HOME opstod sort skærm med en bred rød kant uden tekst og frysning. Den 
 
 `original [TMPLTP].wbfs` blev startet fra spiloversigten med WBFSfiler. Resultatet var sort skærm og en frosset Wii. Denne prøve er gennemført, men artefakten var FSTgenskabt og ikke en direkte HackMii ISOkonvertering.
 
-## Næste destinationsprøve
+### Direkte PALkontrol som WBFS
 
-**`direkte-pal [TMPLTP].wbfs` er ikke afprøvet fysisk endnu.**
+`direkte-pal [TMPLTP].wbfs` blev startet fra spiloversigten med WBFSfiler efter at den gamle original var flyttet til en arkivmappe. Resultatet var sort skærm og en frosset Wii.
 
-Filen skal startes fra USBLoader GX’ **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Den er direkte dannet fra HackMiis ISO med region `EUROPE` og datapartition ved `0x50000`.
+Dermed fejler både den FSTgenskabte variant og den direkte ISOkonvertering. Region eller FSTgenskabelse alene er ikke årsagen. Den direkte PALkontrol skal ikke gentages.
+
+## Fælles spor efter den direkte PALkontrol
+
+Alle de hidtidige HackMiibaserede varianter har TMDsystemversion IOS 21. USBLoader GX’ standardindstilling er `AutoIOS = GAME_IOS_AUTO` og `cios = 249`. Ved `AutoIOS` læser loaderen den ønskede IOS fra TMD og vælger derefter en installeret d2x-cIOS. Det er et konkret spor, men den faktiske loaderversion, spillets IOSindstilling og de installerede cIOSversioner er ikke kendt.
+
+Kilder: [USBLoader GX GameBooter.cpp](https://github.com/wiidev/usbloadergx/blob/e25c4f3501ed957b7db73f79c51fdf00715ab2e2/source/usbloader/GameBooter.cpp) og [USBLoader GX CSettings.cpp](https://github.com/wiidev/usbloadergx/blob/e25c4f3501ed957b7db73f79c51fdf00715ab2e2/source/settings/CSettings.cpp), begge ved fastlåst commit.
+
+## Næste destinationsprøve: kommerciel reference
+
+Et **kommercielt WBFSspil, som tidligere har virket på samme Wii**, skal startes fra samme USB-drev og USBLoader GX. Ingen egne artefakter skal startes under denne kontrol.
 
 | Observeret resultat | Efterfølgende fejlspor |
 | --- | --- |
-| `Loading The Homebrew Channel...` og derefter en Homebrew Channelmenu | Den direkte PALdiscstart kan fungere. Forskellen mellem direkte ISOkonvertering og FSTgenskabelse skal undersøges. |
-| Sort skærm og frysning | Også den direkte PALvariant fejler. Apploaderen, disclayoutet og cIOSkombinationen skal undersøges. Notér versionerne af USBLoader GX og cIOS. |
-| Anden fejlmeddelelse | Notér meddelelsen ordret sammen med versionerne af USBLoader GX og cIOS. |
+| Det kommercielle spil starter normalt | USBdrev, USBLoader GX og cIOS kan starte WBFS. HackMiis apploader, ticket, TMD og discstruktur skal derefter isoleres. |
+| Sort skærm, frysning eller fejlmeddelelse | Også referencekontrollen fejler. Loaderkonfiguration og cIOS skal undersøges før flere egne artefakter fremstilles. Notér de præcise versioner og fejlteksten. |
+| Intet kommercielt spil har virket på Wiien | Der findes ingen kendt reference. En skrivebeskyttet systemdiagnose skal bruges i stedet for flere WBFSprøver. |
 
-Der skal ikke installeres WADfiler eller ændres cIOS under denne kontrol.
+Der skal ikke installeres WADfiler eller ændres cIOS under referencekontrollen.

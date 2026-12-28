@@ -16,23 +16,17 @@ Også `kontrol [KBCP01].wbfs` med skabelonens originale `main.dol` gav sort skæ
 
 Inspektion af den sidstnævnte fil viste imidlertid, at den ikke var en direkte kopi af HackMiis ISO. WIT havde genskabt den fra en FSTmappe, ændret regionen til Japan og flyttet datapartitionen til `0xf800000`. Resultatet dokumenterer derfor fejlen for den FSTgenskabte variant, ikke for den oprindelige HackMii ISO.
 
+Den efterfølgende direkte `direkte-pal [TMPLTP].wbfs` blev også startet fra spiloversigten og gav sort skærm og frysning. Den var dannet direkte fra HackMiis ISO med region `EUROPE` og datapartition ved `0x50000`. Dermed fejler både FSTgenskabelsen og den direkte ISOkonvertering. Region eller FSTgenskabelse alene er ikke årsagen.
+
 ## Næste fysiske kontrol
 
-`direkte-pal [TMPLTP].wbfs` er dannet direkte fra HackMiis ISO med WIT. Kun regionen er sat til `EUROPE` for den PALbaserede Wii. ID `TMPLTP`, titlen `Sample Template ISO`, DOL, apploader, FST og datapartitionsoffset `0x50000` er bevaret.
+Før flere artefakter ændres, skal et **kommercielt WBFSspil, som tidligere har virket på samme Wii**, startes fra samme USB-drev og USBLoader GX. Denne referencekontrol skal afgøre, om loaderkombinationen overhovedet kan starte WBFSfiler.
 
-Artefaktens SHA256 er:
+- Hvis det kommercielle spil virker, er USBdrevet, USBLoader GX og cIOS som udgangspunkt funktionsdygtige. Det næste fejlspor er HackMiis apploader, ticket, TMD og discstruktur. Alle de hidtidige varianter anmoder om IOS 21 i TMD, men den faktiske loaderindstilling og cIOSversion er endnu ikke kendt.
+- Hvis det kommercielle spil også giver sort skærm eller en fejl, skal loaderkonfigurationen undersøges, før flere egne artefakter fremstilles. De præcise versioner af USBLoader GX og cIOS samt fejlteksten skal noteres.
+- Hvis intet kommercielt spil har virket på Wiien, skal det oplyses. Derefter bruges en skrivebeskyttet systemdiagnose i stedet for flere WBFSvarianter.
 
-```text
-bc1e28520c1e51b40cb4fe6791b181b945b86d1c3d673210276926b8245c1374
-```
-
-Læg filen direkte i mappen `wbfs`, og start den fra USBLoader GX’ **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher.
-
-- `Loading The Homebrew Channel...` og en efterfølgende Homebrew Channelmenu viser, at den direkte PALdiscstart kan fungere. Forskellen mellem den direkte ISOkonvertering og FSTgenskabelsen skal derefter undersøges, før konceptbeviset bygges videre.
-- Sort skærm og frysning viser, at også den direkte PALvariant fejler. De præcise versioner af USBLoader GX og cIOS skal noteres, og apploaderen samt loaderkonfigurationen skal undersøges med en ny isoleret kontrol.
-- En anden fejlmeddelelse skal noteres ordret sammen med versionsnumrene.
-
-Der skal ikke installeres WADfiler eller ændres cIOS under kontrollen. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde dokumentation findes i [VALIDERING.md](VALIDERING.md).
+De hidtidige egne WBFSfiler skal ikke startes igen under referencekontrollen. Der skal ikke installeres WADfiler eller ændres cIOS. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde dokumentation findes i [VALIDERING.md](VALIDERING.md).
 
 ## Bygning
 
