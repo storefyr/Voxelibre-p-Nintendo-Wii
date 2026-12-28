@@ -18,15 +18,19 @@ Inspektion af den sidstnævnte fil viste imidlertid, at den ikke var en direkte 
 
 Den efterfølgende direkte `direkte-pal [TMPLTP].wbfs` blev også startet fra spiloversigten og gav sort skærm og frysning. Den var dannet direkte fra HackMiis ISO med region `EUROPE` og datapartition ved `0x50000`. Dermed fejler både FSTgenskabelsen og den direkte ISOkonvertering. Region eller FSTgenskabelse alene er ikke årsagen.
 
+Referencekontrollen er gennemført med **USBLoader GX 3.0**: kommercielle WBFSspil starter normalt på samme Wii og USBdrev. En generel fejl i USBdrev eller cIOS er derfor ikke hovedårsagen. Fejlsporet er metadata i de egne discbilleder, apploader eller IOSvalg.
+
 ## Næste fysiske kontrol
 
-Før flere artefakter ændres, skal et **kommercielt WBFSspil, som tidligere har virket på samme Wii**, startes fra samme USB-drev og USBLoader GX. Denne referencekontrol skal afgøre, om loaderkombinationen overhovedet kan starte WBFSfiler.
+Sammenlign **Game IOS** for `direkte-pal` og et kommercielt spil, som virker. Begge værdier skal aflæses uden at ændre noget:
 
-- Hvis det kommercielle spil virker, er USBdrevet, USBLoader GX og cIOS som udgangspunkt funktionsdygtige. Det næste fejlspor er HackMiis apploader, ticket, TMD og discstruktur. Alle de hidtidige varianter anmoder om IOS 21 i TMD, men den faktiske loaderindstilling og cIOSversion er endnu ikke kendt.
-- Hvis det kommercielle spil også giver sort skærm eller en fejl, skal loaderkonfigurationen undersøges, før flere egne artefakter fremstilles. De præcise versioner af USBLoader GX og cIOS samt fejlteksten skal noteres.
-- Hvis intet kommercielt spil har virket på Wiien, skal det oplyses. Derefter bruges en skrivebeskyttet systemdiagnose i stedet for flere WBFSvarianter.
+1. Vælg `direkte-pal`, åbn **Settings**, vælg **Game Load**, og notér **Game IOS**. Gå tilbage uden at gemme ændringer.
+2. Gentag aflæsningen for et kommercielt spil, som starter normalt.
+3. Notér også loaderens fulde revisionsnummer, for eksempel `r1271`, `r1272` eller `r1280`, hvis det vises.
 
-De hidtidige egne WBFSfiler skal ikke startes igen under referencekontrollen. Der skal ikke installeres WADfiler eller ændres cIOS. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde dokumentation findes i [VALIDERING.md](VALIDERING.md).
+Hvis værdierne er ens, skal discbilledernes TMD, apploader og partitionslayout sammenlignes. Hvis de er forskellige, kan IOSforskellen isoleres med én reversibel ændring efter en ny udtrykkelig plan. Ingen indstillinger skal ændres under selve aflæsningen, og de egne WBFSfiler skal ikke startes igen endnu.
+
+Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde dokumentation findes i [VALIDERING.md](VALIDERING.md).
 
 ## Bygning
 

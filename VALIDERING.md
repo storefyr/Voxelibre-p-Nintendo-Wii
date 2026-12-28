@@ -116,14 +116,18 @@ Alle de hidtidige HackMiibaserede varianter har TMDsystemversion IOS 21. USBLoad
 
 Kilder: [USBLoader GX GameBooter.cpp](https://github.com/wiidev/usbloadergx/blob/e25c4f3501ed957b7db73f79c51fdf00715ab2e2/source/usbloader/GameBooter.cpp) og [USBLoader GX CSettings.cpp](https://github.com/wiidev/usbloadergx/blob/e25c4f3501ed957b7db73f79c51fdf00715ab2e2/source/settings/CSettings.cpp), begge ved fastlåst commit.
 
-## Næste destinationsprøve: kommerciel reference
+## Gennemført kommerciel referencekontrol
 
-Et **kommercielt WBFSspil, som tidligere har virket på samme Wii**, skal startes fra samme USB-drev og USBLoader GX. Ingen egne artefakter skal startes under denne kontrol.
+Kommercielle WBFSspil starter normalt med **USBLoader GX 3.0** på samme Wii og USBdrev. En generel fejl i USBdrev eller cIOS er derfor ikke hovedårsagen. Fejlsporet er metadata i de egne discbilleder, apploader eller IOSvalg.
 
-| Observeret resultat | Efterfølgende fejlspor |
+## Næste destinationsprøve: IOSsammenligning
+
+**Game IOS** skal aflæses for `direkte-pal` og et kommercielt spil, som starter normalt. Begge værdier aflæses via **Settings → Game Load → Game IOS** uden at ændre eller gemme indstillinger. Loaderens fulde revisionsnummer skal også noteres, hvis det vises.
+
+| Observation | Efterfølgende fejlspor |
 | --- | --- |
-| Det kommercielle spil starter normalt | USBdrev, USBLoader GX og cIOS kan starte WBFS. HackMiis apploader, ticket, TMD og discstruktur skal derefter isoleres. |
-| Sort skærm, frysning eller fejlmeddelelse | Også referencekontrollen fejler. Loaderkonfiguration og cIOS skal undersøges før flere egne artefakter fremstilles. Notér de præcise versioner og fejlteksten. |
-| Intet kommercielt spil har virket på Wiien | Der findes ingen kendt reference. En skrivebeskyttet systemdiagnose skal bruges i stedet for flere WBFSprøver. |
+| Begge spil bruger samme Game IOS | IOSindstillingen er ikke forskellen. TMD, apploader og partitionslayout skal sammenlignes. |
+| Spillene bruger forskellige Game IOS | IOSforskellen kan isoleres med én reversibel ændring efter en ny udtrykkelig plan. |
+| Værdien ikke kan findes | De synlige menupunkter noteres ordret, så vejledningen kan tilpasses revisionen. |
 
-Der skal ikke installeres WADfiler eller ændres cIOS under referencekontrollen.
+De egne WBFSfiler skal ikke startes under aflæsningen. Der skal ikke installeres WADfiler eller ændres cIOS.

@@ -1,44 +1,48 @@
-# Selvstændig vejledning til referencekontrol
+# Selvstændig vejledning til IOSsammenligning
 
 ## Formål
 
-Alle de hidtidige WBFSvarianter har givet sort skærm og frysning:
+Referencekontrollen er bestået: kommercielle WBFSspil starter normalt med **USBLoader GX 3.0** på samme Wii og USBdrev. Alle de egne WBFSvarianter har derimod givet sort skærm og frysning, inklusive den direkte `direkte-pal [TMPLTP].wbfs`.
 
-- `konceptbevis [KBPP01].wbfs`
-- `kontrol [KBCP01].wbfs`
-- den FSTgenskabte `original [TMPLTP].wbfs`
-- den direkte `direkte-pal [TMPLTP].wbfs` med region `EUROPE`
-
-Den direkte PALkontrol er nu også afprøvet. Den skal ikke gentages. Næste kontrol skal afgøre, om USBLoader GX og cIOS overhovedet kan starte et kendt fungerende kommercielt WBFSspil på den aktuelle Wii.
+Næste kontrol skal afgøre, om loaderen bruger forskellige IOSindstillinger for et virkende kommercielt spil og den fejlede direkte PALvariant.
 
 ## Det skal bruges
 
-- Den samme Nintendo Wii PAL og det samme USB-drev som ved de tidligere prøver.
-- USBLoader GX.
-- Et kommercielt WBFSspil, som tidligere har virket på denne Wii.
-- Ingen nye filer, WADfiler eller cIOSændringer.
+- Den samme Nintendo Wii PAL og det samme USBdrev.
+- USBLoader GX 3.0.
+- `direkte-pal [TMPLTP].wbfs` og et kommercielt spil, som starter normalt.
+- Ingen filændringer, WADfiler eller cIOSændringer.
 
-Hvis intet kommercielt spil har virket på Wiien, findes der ingen kendt reference. Det skal oplyses, så en skrivebeskyttet systemdiagnose kan bruges i stedet.
+## Aflæs Game IOS uden at ændre indstillinger
 
-## Udfør referencekontrollen på Wiien
+1. Åbn USBLoader GX’ **spiloversigt med WBFSfiler**.
+2. Vælg `direkte-pal`.
+3. Åbn **Settings**, og vælg **Game Load**.
+4. Find **Game IOS**, og notér den viste værdi.
+5. Gå tilbage uden at ændre eller gemme noget.
+6. Gentag trin 2–5 for et kommercielt spil, som starter normalt.
+7. Notér også loaderens fulde revisionsnummer, for eksempel `r1271`, `r1272` eller `r1280`, hvis det vises.
 
-1. Lad alle filer ligge uændret på USB-drevet.
-2. Start USBLoader GX, og åbn **spiloversigten med WBFSfiler**.
-3. Vælg et **kommercielt spil**, som tidligere har virket på denne Wii. Vælg ikke `konceptbevis`, `kontrol`, `original` eller `direkte-pal`.
-4. Tryk START, og vent på spillets normale startbillede.
-
-Der skal ikke åbnes Homebrew Launcher, installeres WADfiler eller ændres cIOS.
+Start ikke `direkte-pal` under denne aflæsning. Der skal ikke åbnes Homebrew Launcher, installeres WADfiler eller ændres cIOS.
 
 ## Registrér resultatet
 
-| Observeret resultat | Betydning for det næste fejlspor |
+Send kun disse oplysninger:
+
+```text
+USBLoader GX revision:
+Game IOS for direkte-pal:
+Game IOS for det virkende kommercielle spil:
+```
+
+Spillets titel og andre filnavne er ikke nødvendige.
+
+## Tolkning
+
+| Observation | Næste fejlspor |
 | --- | --- |
-| Det kommercielle spil starter normalt | USBdrev, USBLoader GX og cIOS kan starte WBFS. Det næste spor er HackMiis apploader, ticket, TMD og discstruktur. |
-| Sort skærm, frysning eller en fejlmeddelelse opstår | Også referencekontrollen fejler. Loaderkonfiguration og cIOS skal undersøges før flere egne artefakter fremstilles. |
-| Intet kommercielt spil har virket på Wiien | Der findes ingen kendt reference. En skrivebeskyttet systemdiagnose skal bruges i stedet for flere WBFSprøver. |
+| Begge spil bruger samme Game IOS | IOSindstillingen er ikke forskellen. TMD, apploader og partitionslayout skal sammenlignes. |
+| Spillene bruger forskellige Game IOS | IOSforskellen kan isoleres med én reversibel ændring efter en ny udtrykkelig plan. |
+| Værdien ikke kan findes | Notér de synlige menupunkter ordret, så vejledningen kan tilpasses den præcise revision. |
 
-Notér også de versioner af USBLoader GX og cIOS, som vises i loaderen, hvis de er tilgængelige. Ved en fejlmeddelelse skal teksten noteres ordret.
-
-## Teknisk spor til senere
-
-Alle de hidtidige HackMiibaserede varianter har TMDsystemversion IOS 21. USBLoader GX’ `AutoIOS` kan læse den ønskede IOS fra TMD og vælge en installeret d2x-cIOS. Det er et spor, ikke en fastlagt årsag. Den faktiske loaderversion og spillets IOSindstilling er endnu ikke kendt.
+Alle de hidtidige HackMiibaserede varianter har TMDsystemversion IOS 21. Det er et spor, ikke en fastlagt årsag.
