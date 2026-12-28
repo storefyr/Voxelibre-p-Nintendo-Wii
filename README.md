@@ -25,6 +25,8 @@ Kontrollen bruger samme apploader og WBFSmetode som konceptbeviset, men skabelon
 
 Der skal ikke installeres WADfiler eller ændres cIOS under kontrollen.
 
+En selvstændig vejledning og ét script til download, kontrolsum og USBplacering findes i [KONTROL.md](KONTROL.md). Vejledningen kan læses uden kendskab til de øvrige dokumenter.
+
 ## Bygning
 
 Krav er Linux x86_64 samt `curl`, `tar`, `zstd`, `python3`, `make` og `sha256sum`. Rodrettigheder er ikke nødvendige.
