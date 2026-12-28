@@ -50,8 +50,10 @@ Når scriptet melder succes, skal kun disse fysiske trin udføres:
 
 1. Afmonter USB-drevet sikkert fra computeren.
 2. Sæt USB-drevet i Nintendo Wii.
-3. Start USBLoader GX.
-4. Vælg `kontrol`, og tryk START.
+3. Start USBLoader GX, og åbn **spiloversigten med WBFSfiler**.
+4. Vælg `kontrol [KBCP01].wbfs` i spiloversigten, og tryk START.
+
+**Åbn ikke Homebrew Launcher.** Homebrew Launcher bruges til løse DOL- og ELFfiler som `/konceptbevis/boot.dol`, ikke til denne WBFSkontrol.
 
 Der skal ikke installeres WADfiler eller ændres cIOS.
 
@@ -59,7 +61,7 @@ Der skal ikke installeres WADfiler eller ændres cIOS.
 
 | Observeret resultat | Betydning for det næste fejlspor |
 | --- | --- |
-| En menu fra Homebrew Channel vises | Den fælles discstart kan fungere. Det næste fejlspor er konceptbevisets egen DOL, hukommelseslayout eller videoinitialisering. |
+| En menu fra Homebrew Channel vises | Den fælles discstart kan fungere. Da den løse konceptbevisDOL også virker, skal forskellene mellem kontrollens og konceptbevisets WBFSfiler, DOLhukommelseslayout og discmetadata undersøges. |
 | Sort skærm og frysning opstår | Også skabelonens originale program fejler. Det næste fejlspor er apploaderen, discskabelonen eller cIOSkombinationen. |
 | En fejlmeddelelse vises | Meddelelsen skal noteres ordret sammen med versionerne af USBLoader GX og cIOS. |
 

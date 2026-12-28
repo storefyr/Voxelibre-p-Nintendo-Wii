@@ -17,7 +17,8 @@ print_next_steps() {
 	printf '%s\n' 'Fysiske trin, som scriptet ikke kan udføre:'
 	printf '%s\n' '1. Afmonter USB-drevet sikkert fra computeren.'
 	printf '%s\n' '2. Sæt USB-drevet i Nintendo Wii.'
-	printf '%s\n' '3. Start USBLoader GX, vælg kontrol, og tryk START.'
+	printf '%s\n' '3. Start USBLoader GX, og åbn spiloversigten med WBFSfiler.'
+	printf '%s\n' '4. Vælg kontrol [KBCP01].wbfs, og tryk START. Åbn ikke Homebrew Launcher.'
 	printf '%s\n' 'Skriv resultatet: menu fra Homebrew Channel, sort skærm med frysning eller en fejlmeddelelse.'
 }
 

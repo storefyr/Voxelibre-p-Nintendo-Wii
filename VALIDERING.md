@@ -51,19 +51,30 @@ De officielle pakkeværter afviste sandkassens forespørgsler. Den midlertidige 
 4. Maskinen kunne genstartes fysisk med tænd/slukknappen.
 5. USBkopiens SHA256 matchede `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec`.
 
-Dette er et programnedbrud, ikke en muret Wii. Resultatet viser ikke, om fejlen ligger i DOLfilen, apploaderen, discskabelonen eller cIOSkombinationen.
+Dette er et programnedbrud, ikke en muret Wii. Resultatet viser ikke, om fejlen ligger i discstarten eller i samspillet mellem discstarteren og DOLfilen.
 
-En direkte DOLprøve gennem Homebrew Channel blev forsøgt, men programikonet viste sig ikke på det testede USBdrev. Den prøve er derfor inkonklusiv og må ikke bruges som dokumentation for DOLfilens virkemåde.
+## Udført direkte DOLprøve
+
+Den løse fil `/konceptbevis/boot.dol` er startet gennem USBLoader GX’ **Homebrew Launcher**:
+
+1. Loaderens vindue viste `/konceptbevis/boot.dol` med størrelsen 307,62 KB, svarende til artefaktets 315.008 byte.
+2. Programmet viste `KONCEPTBEVIS.WBFS`, PALteksten og en stigende sekunderæller.
+3. Efter HOME opstod et sort skærmbillede med en bred rød kant uden tekst og en frosset Wii.
+4. Maskinen kunne slukkes fysisk ved at holde tænd/slukknappen inde.
+
+Dette dokumenterer, at den løse DOLfil og PALvideoinitialiseringen kan fungere under USBLoader GX’ Homebrew Launcher. Det dokumenterer **ikke**, at WBFSfilen kan startes gennem loaderens almindelige spilstart.
+
+HOMEresultatet er ikke årsagsbestemt. Den aktuelle kode kalder `exit(0)`, som bruger libogcs retur.stub. Fejlen kan ligge i programmets nedlukning eller i loaderens retursti. Den skal undersøges separat fra WBFSkontrollen.
 
 ## Næste destinationsprøve
 
 **`kontrol [KBCP01].wbfs` er ikke afprøvet fysisk endnu.**
 
-Filen skal lægges direkte under `wbfs` og startes gennem USBLoader GX. Kontrollen beholder skabelonens originale `main.dol`, som er beregnet til at indlæse Homebrew Channel.
+Filen skal lægges direkte under `wbfs` og startes fra USBLoader GX’ **spiloversigt med WBFSfiler**. Den skal ikke startes fra Homebrew Launcher, som bruges til løse DOL- og ELFfiler. Kontrollen beholder skabelonens originale `main.dol`, som viser `Loading The Homebrew Channel...` og derefter er beregnet til at indlæse Homebrew Channel.
 
 | Observeret resultat | Efterfølgende fejlspor |
 | --- | --- |
-| Menu fra Homebrew Channel | Discstarten kan fungere. Undersøg konceptbevisets DOL, hukommelseslayout og videoinitialisering. |
+| `Loading The Homebrew Channel...` og derefter en Homebrew Channelmenu | Den fælles discstart kan fungere. Da den løse konceptbevisDOL også virker, skal forskellene mellem WBFSfilerne, DOLhukommelseslayoutet og discmetadata undersøges. |
 | Sort skærm og frysning | Undersøg apploaderen, discskabelonen og cIOSkombinationen, som også påvirker skabelonens originale program. |
 | Anden fejlmeddelelse | Notér meddelelsen ordret sammen med versionerne af USBLoader GX og cIOS. |
 

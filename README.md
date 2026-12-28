@@ -10,17 +10,17 @@ Det endelige sigte er stadig `Voxelibre.wbfs`, men Voxelibre bygges først vider
 
 `konceptbevis [KBPP01].wbfs` er afprøvet på Wii PAL. USBLoader GX kunne vise og vælge filen. Efter START opstod sort skærm og en frosset Wii, som kunne genstartes med tænd/slukknappen. USBkopiens SHA256 matchede det versionsstyrede artefakt.
 
-Den direkte DOLprøve gennem Homebrew Channel gav intet konkluderbart resultat, fordi programikonet ikke viste sig på det testede USBdrev. Der er derfor ikke dokumentation for, at hverken DOLfilen eller Cprogrammet virker eller fejler isoleret.
+Den løse fil `/konceptbevis/boot.dol` på 315.008 byte er startet gennem USBLoader GX’ Homebrew Launcher. Programmets tekst og sekunderæller virkede. Det dokumenterer DOLfilen og PALvideoinitialiseringen, men ikke WBFSstarten. Efter HOME opstod et sort skærmbillede med en bred rød kant uden tekst og en frosset Wii. Årsagen til HOMEfejlen er ikke fastlagt.
 
 En ny `kontrol [KBCP01].wbfs` er fremstillet for at isolere fejlen uden Homebrew Channels filvisning. Dens fysiske prøve er ikke udført endnu. Se [VALIDERING.md](VALIDERING.md).
 
 ## Næste fysiske kontrol
 
-Læg `kontrol [KBCP01].wbfs` direkte i mappen `wbfs` på USBlagerpinden, og start `kontrol` gennem USBLoader GX.
+Læg `kontrol [KBCP01].wbfs` direkte i mappen `wbfs` på USBlagerpinden. Start filen fra USBLoader GX’ **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher.
 
-Kontrollen bruger samme apploader og WBFSmetode som konceptbeviset, men skabelonens originale `main.dol`. Det originale program er beregnet til at indlæse Homebrew Channel, som er installeret.
+Kontrollen bruger samme apploader og WBFSmetode som konceptbeviset, men skabelonens originale `main.dol`. Det originale program viser `Loading The Homebrew Channel...` og er beregnet til at indlæse Homebrew Channel, som er installeret.
 
-- En menu fra Homebrew Channel viser, at discstarten kan fungere. Fejlen skal derefter søges i konceptbevisets DOL eller videoinitialisering.
+- En Homebrew Channelmenu viser, at discstarten kan fungere. Da den løse konceptbevisDOL også virker, skal forskellene mellem WBFSfilerne, DOLhukommelseslayoutet og discmetadata undersøges.
 - Sort skærm og frysning viser, at fejlen også rammer skabelonens originale program. Apploaderen, discskabelonen og cIOSkombinationen bliver derefter hovedmistænkt.
 
 Der skal ikke installeres WADfiler eller ændres cIOS under kontrollen.
