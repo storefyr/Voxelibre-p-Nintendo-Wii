@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+import argparse
+import struct
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def validate_dol(data):
+    require(len(data) >= 0x100, "DOLfilen er kortere end headeren")
+    words = struct.unpack(">57I", data[:228])
+    offsets = words[0:18]
+    addresses = words[18:36]
+    sizes = words[36:54]
+    bss_address = words[54]
+    entry_point = words[56]
+    section_count = 0
+    entry_valid = False
+
+    for index, (offset, address, size) in enumerate(zip(offsets, addresses, sizes)):
+        if size == 0:
+            continue
+        section_count += 1
+        require(offset >= 0x100, f"Afsnit {index} overlapper DOLheaderen")
+        require(offset % 32 == 0, f"Afsnit {index} har ujusteret filoffset")
+        require(address % 32 == 0, f"Afsnit {index} har ujusteret adresse")
+        require(offset + size <= len(data), f"Afsnit {index} rækker ud over filen")
+        if address != 0:
+            require(address & 0x80000000, f"Afsnit {index} ligger under 2 GiB")
+            require(address <= 0x81200000, f"Afsnit {index} ligger over apploadergrænsen")
+        if index < 7 and address <= entry_point < address + size:
+            entry_valid = True
+
+    require(section_count > 0, "DOLfilen har ingen indlæste afsnit")
+    require(not bss_address or bss_address & 0x80000000, "BSS ligger under 2 GiB")
+    require(entry_valid, "Startpunktet ligger ikke i et tekstafsnit")
+    return entry_point, section_count
+
+
+def validate_wbfs(data):
+    require(len(data) >= 1024, "WBFSfilen er for kort")
+    require(data[:4] == b"WBFS", "WBFSmagien mangler")
+    sector_shift = data[8]
+    require(7 <= sector_shift <= 16, "WBFSsektorstørrelsen er ugyldig")
+    sector_size = 1 << sector_shift
+    require(len(data) % sector_size == 0, "WBFSfilen er ikke sektorjusteret")
+    return sector_size
+
+
+def validate_disc(extracted):
+    header = (extracted / "disc/header.bin").read_bytes()
+    region = (extracted / "disc/region.bin").read_bytes()
+    boot = (extracted / "sys/boot.bin").read_bytes()
+    require(len(header) >= 0x60, "Discheaderen er for kort")
+    require(header[:6] == b"KBPP01", "DiscID er ikke KBPP01")
+    require(boot[:6] == b"KBPP01", "BootID er ikke KBPP01")
+    title = header[0x20:0x60].rstrip(b"\0").decode("ascii")
+    require(title == "konceptbevis", "Disc titlen er ikke konceptbevis")
+    require(boot[0x20:0x60].rstrip(b"\0").decode("ascii") == title,
+        "Disc og boot har forskellige titler")
+    require(len(region) == 32, "Regionsfeltet har forkert længde")
+    require(struct.unpack(">I", region[:4])[0] == 2, "Regionen er ikke EUROPE")
+    return title
+
+
+def run(args):
+    dol_data = args.dol.read_bytes()
+    wbfs_data = args.wbfs.read_bytes()
+    entry_point, section_count = validate_dol(dol_data)
+    sector_size = validate_wbfs(wbfs_data)
+    title = validate_disc(args.udpakning)
+    extracted_dol = (args.udpakning / "sys/main.dol").read_bytes()
+    extracted_apploader = (args.udpakning / "sys/apploader.img").read_bytes()
+    source_apploader = (args.skabelon / "sys/apploader.img").read_bytes()
+    require(extracted_dol == dol_data, "Udpakkede main.dol afviger fra det byggede DOL")
+    require(extracted_apploader == source_apploader, "Apploaderen er ændret")
+
+    print(f"DOL: {section_count} afsnit og startpunkt 0x{entry_point:08x} er gyldige")
+    print(f"WBFS: magi og sektorjustering er gyldige ved {sector_size} byte")
+    print(f"Disk: {title}, KBPP01 og EUROPE er gyldige")
+    print("Kontrol af udpakning: main.dol og apploader.img er byteidentiske med kilderne")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Valider konceptbevisets DOL og WBFS")
+    parser.add_argument("--dol", type=Path, required=True)
+    parser.add_argument("--wbfs", type=Path, required=True)
+    parser.add_argument("--udpakning", type=Path, required=True)
+    parser.add_argument("--skabelon", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        run(args)
+    except (OSError, UnicodeError, ValueError) as error:
+        parser.exit(1, f"Validering fejlede: {error}\n")
+
+
+if __name__ == "__main__":
+    main()
