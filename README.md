@@ -12,16 +12,25 @@ Det endelige sigte er stadig `Voxelibre.wbfs`, men Voxelibre bygges først vider
 
 Den løse `/konceptbevis/boot.dol` på 315.008 byte virkede gennem USBLoader GX’ Homebrew Launcher med tekst og sekunderæller. Det dokumenterer DOLfilen og PALvideoinitialiseringen, men ikke WBFSstarten. Efter HOME opstod sort skærm med en bred rød kant uden tekst og frysning. Årsagen til HOMEfejlen er ikke fastlagt.
 
-Også `kontrol [KBCP01].wbfs` med skabelonens originale `main.dol` gav sort skærm og frysning fra spiloversigten. Da begge patchede WBFSfiler fejler, mens den løse DOL virker, er den fælles discstart, apploaderen, discskabelonen eller cIOSkombinationen nu hovedmistænkt.
+Også `kontrol [KBCP01].wbfs` med skabelonens originale `main.dol` gav sort skærm og frysning fra spiloversigten. Den efterfølgende `original [TMPLTP].wbfs` gav samme resultat.
+
+Inspektion af den sidstnævnte fil viste imidlertid, at den ikke var en direkte kopi af HackMiis ISO. WIT havde genskabt den fra en FSTmappe, ændret regionen til Japan og flyttet datapartitionen til `0xf800000`. Resultatet dokumenterer derfor fejlen for den FSTgenskabte variant, ikke for den oprindelige HackMii ISO.
 
 ## Næste fysiske kontrol
 
-`original [TMPLTP].wbfs` er fremstillet uden ændringer af ID, titel eller region. Den beholder skabelonens originale `main.dol`, titlen `Sample Template ISO` og regionen `JAPAN`.
+`direkte-pal [TMPLTP].wbfs` er dannet direkte fra HackMiis ISO med WIT. Kun regionen er sat til `EUROPE` for den PALbaserede Wii. ID `TMPLTP`, titlen `Sample Template ISO`, DOL, apploader, FST og datapartitionsoffset `0x50000` er bevaret.
+
+Artefaktens SHA256 er:
+
+```text
+bc1e28520c1e51b40cb4fe6791b181b945b86d1c3d673210276926b8245c1374
+```
 
 Læg filen direkte i mappen `wbfs`, og start den fra USBLoader GX’ **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher.
 
-- `Loading The Homebrew Channel...` og en efterfølgende Homebrew Channelmenu viser, at den upatchet discstart kan fungere. Forskellene mellem den upatchet original og den patchede kontrol skal derefter undersøges.
-- Sort skærm og frysning viser, at også den upatchet grundskabelon fejler. Apploaderen, grundskabelonen og cIOSkombinationen bliver derefter hovedmistænkt.
+- `Loading The Homebrew Channel...` og en efterfølgende Homebrew Channelmenu viser, at den direkte PALdiscstart kan fungere. Forskellen mellem den direkte ISOkonvertering og FSTgenskabelsen skal derefter undersøges, før konceptbeviset bygges videre.
+- Sort skærm og frysning viser, at også den direkte PALvariant fejler. De præcise versioner af USBLoader GX og cIOS skal noteres, og apploaderen samt loaderkonfigurationen skal undersøges med en ny isoleret kontrol.
+- En anden fejlmeddelelse skal noteres ordret sammen med versionsnumrene.
 
 Der skal ikke installeres WADfiler eller ændres cIOS under kontrollen. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde dokumentation findes i [VALIDERING.md](VALIDERING.md).
 
@@ -33,7 +42,7 @@ Krav er Linux x86_64 samt `curl`, `tar`, `zstd`, `python3`, `make` og `sha256sum
 ./scripts/byg_konceptbevis.sh
 ```
 
-Byggescriptet henter fastlåste værktøjer ved første kørsel, kontrollerer alle hentede filer med SHA256, bygger alle tre WBFSfiler og validerer resultaterne. Værktøjer og mellemfiler lægges under `.bygning/`.
+Byggescriptet henter fastlåste værktøjer ved første kørsel, kontrollerer alle hentede filer med SHA256, bygger alle fire WBFSfiler og validerer resultaterne. Værktøjer og mellemfiler lægges under `.bygning/`.
 
 Resultater:
 
@@ -41,6 +50,7 @@ Resultater:
 - `artefakter/konceptbevis [KBPP01].wbfs`
 - `artefakter/kontrol [KBCP01].wbfs`
 - `artefakter/original [TMPLTP].wbfs`
+- `artefakter/direkte-pal [TMPLTP].wbfs`
 - `artefakter/SHA256SUMS`
 
 Artefakterne er også versionsstyrede, så færdige WBFSfiler kan hentes uden en lokal bygning.
@@ -59,6 +69,7 @@ Destinationsstierne bliver:
 wbfs/konceptbevis [KBPP01].wbfs
 wbfs/kontrol [KBCP01].wbfs
 wbfs/original [TMPLTP].wbfs
+wbfs/direkte-pal [TMPLTP].wbfs
 ```
 
 En eksisterende og afvigende destinationsfil overskrives ikke. Kopierne sammenlignes bagefter med de validerede artefakter.
@@ -80,9 +91,10 @@ Tælleren `Sekunder` skal stige omtrent én gang i sekundet. Programmet vælger 
 1. `program/source/main.c` kompileres med devkitPPC og libogc.
 2. `elf2dol` frembringer det selvstændige program til Wii som DOL.
 3. Konceptbevisets DOL lægges som `sys/main.dol` i den åbne diskskabelon fra HackMii.
-4. Den patchede kontrol og originalkontrollen beholder skabelonens originale `sys/main.dol`.
-5. WIT patcher ID, titel og region for de to første WBFSfiler. Originalkontrollen dannes uden disse patchinger.
-6. WIT skriver alle tre WBFSfiler, verificerer partitionskontrolsummer og pakker filerne ud igen.
-7. `scripts/valider_artefakter.py` kontrollerer DOLafsnit, startpunkter, diskmetadata og byteidentitet efter udpakning.
+4. Den patchede kontrol og den FSTgenskabte originalkontrol beholder skabelonens originale `sys/main.dol`.
+5. WIT patcher ID, titel og region for de to første WBFSfiler. Den FSTgenskabte original dannes uden disse udtrykkelige patchinger, men WIT ændrer alligevel partitionslayout og region under kompositionen.
+6. `direkte-pal [TMPLTP].wbfs` dannes direkte fra HackMiis ISO med kun `--region EUROPE`; den gennemgår ikke FSTgenskabelse.
+7. WIT skriver WBFSfilerne, verificerer partitionskontrolsummer og pakker filerne ud igen.
+8. `scripts/valider_artefakter.py` kontrollerer DOLafsnit, startpunkter, diskmetadata, byteidentitet efter udpakning og den direkte PALvariants referencefiler.
 
-Kilder og licenser for den medfølgende apploader er beskrevet i [tredjepart/KILDE.md](tredjepart/KILDE.md).
+Kilder og licenser for den medfølgende apploader og HackMii ISO er beskrevet i [tredjepart/KILDE.md](tredjepart/KILDE.md).

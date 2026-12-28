@@ -69,7 +69,30 @@ def validate_disc(extracted, expected_id, expected_title, expected_region):
     return title
 
 
+def validate_reference(extracted, reference):
+    ignored_names = {"setup.bat", "setup.sh", "setup.txt"}
+
+    def files(root):
+        return {
+            path.relative_to(root): path
+            for path in root.rglob("*")
+            if path.is_file() and path.name not in ignored_names
+        }
+
+    extracted_files = files(extracted)
+    reference_files = files(reference)
+    require(extracted_files.keys() == reference_files.keys(),
+        "Fillisten afviger fra referenceudpakkingen")
+    for relative in sorted(extracted_files, key=str):
+        if relative == Path("disc/region.bin"):
+            continue
+        require(extracted_files[relative].read_bytes() == reference_files[relative].read_bytes(),
+            f"Uventet ændring i {relative}")
+
+
 def run(args):
+    require((args.reference_udpakning is None) == (args.reference_region is None),
+        "Referenceudpakning og referenceregion skal angives sammen")
     dol_data = args.dol.read_bytes()
     wbfs_data = args.wbfs.read_bytes()
     entry_point, section_count = validate_dol(dol_data)
@@ -80,11 +103,16 @@ def run(args):
     source_apploader = (args.skabelon / "sys/apploader.img").read_bytes()
     require(extracted_dol == dol_data, "Udpakkede main.dol afviger fra det forventede DOL")
     require(extracted_apploader == source_apploader, "Apploaderen er ændret")
+    if args.reference_udpakning is not None:
+        validate_disc(args.reference_udpakning, args.id, args.titel, args.reference_region)
+        validate_reference(args.udpakning, args.reference_udpakning)
 
     print(f"DOL: {section_count} afsnit og startpunkt 0x{entry_point:08x} er gyldige")
     print(f"WBFS: magi og sektorjustering er gyldige ved {sector_size} byte")
     print(f"Disk: {title}, {args.id} og {args.region} er gyldige")
     print("Kontrol af udpakning: main.dol og apploader.img er byteidentiske med kilderne")
+    if args.reference_udpakning is not None:
+        print("Referencekontrol: Kun regionsfeltet og WITs setupmetadata er ændret")
 
 
 def main():
@@ -96,6 +124,8 @@ def main():
     parser.add_argument("--id", default="KBPP01")
     parser.add_argument("--titel", default="konceptbevis")
     parser.add_argument("--region", default="EUROPE")
+    parser.add_argument("--reference-udpakning", type=Path)
+    parser.add_argument("--reference-region")
     args = parser.parse_args()
     try:
         run(args)

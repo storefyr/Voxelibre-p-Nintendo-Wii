@@ -29,4 +29,15 @@ Byggescriptet henter `composing-template.zip` fra WITs dokumenterede skabelon ti
 - WIT version 3.05a r8638 hentes fra [wit.wiimm.de](https://wit.wiimm.de/download.html) og er licenseret under GNU GPL version 2.
 - Værktøjerne versionsstyres ikke i dette depot. Kun den åbne apploaders kildearkiv og licenstekst medfølger under `tredjepart/`.
 
+## HackMii ISO-skabelon
+
+Den direkte PALkontrol henter HackMiis oprindelige skabelon fra:
+
+- [iso_template.iso.bz2](https://static.hackmii.com/iso_template.iso.bz2)
+- Komprimeret SHA256: `343fdf001de68807da1b925c952b9209a638ffec5494c87e34125c215a6a3afa`
+- Udpakket ISO SHA256: `afdbbaad54dcfc86bc08bcda496932422ad5a15371e032577757fb5442473ff2`
+- Kildehenvisning: [HackMii, Open-Source Apploader, ISO template](https://hackmii.com/2008/08/open-source-apploader-iso-template/)
+
+HackMii beskriver skabelonen som et lovligt redistribuerbart grundlag for egne projekter. Byggescriptet kontrollerer både den komprimerede fil og den udpakkede ISO før konvertering. PALvarianten dannes direkte fra ISOfilen med kun regionspatch til `EUROPE`.
+
 Depotets eget programmel er dækket af rodlicensen i [LICENSE](../LICENSE). Tredjepartskomponenter beholder deres egne licenser.

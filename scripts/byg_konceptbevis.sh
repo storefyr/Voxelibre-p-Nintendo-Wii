@@ -11,8 +11,8 @@ USB_PATH=""
 
 usage() {
 	printf 'Brug: %s [--usb-sti MONTERINGSSTI]\n' "$0"
-	printf '%s\n' 'Bygger og validerer konceptbevis, kontrolWBFS og originalkontrol.'
-	printf '%s\n' '--usb-sti kopierer alle tre til wbfs med DiscID i filnavnene.'
+	printf '%s\n' 'Bygger og validerer konceptbevis, kontrolWBFS og to originalkontroller.'
+	printf '%s\n' '--usb-sti kopierer alle fire til wbfs med DiscID i filnavnene.'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -70,6 +70,9 @@ PACKAGES=(
 "https://wit.wiimm.de/download/wit-v3.05a-r8638-x86_64.tar.gz|wit-v3.05a-r8638-x86_64.tar.gz|df95a14f1b4b2bd95d3111b70c6304e91d4ed3e4c7f72b1ad5306c3616d8933f"
 "https://wit.wiimm.de/download/composing-template.zip|composing-template.zip|625c83e694202048076a9f70c44bd12b95f827969ebd008b3e3c5c4763183745"
 )
+HACKMII_ISO_URL=https://static.hackmii.com/iso_template.iso.bz2
+HACKMII_ISO_BZ2_SHA256=343fdf001de68807da1b925c952b9209a638ffec5494c87e34125c215a6a3afa
+HACKMII_ISO_SHA256=afdbbaad54dcfc86bc08bcda496932422ad5a15371e032577757fb5442473ff2
 
 fetch() {
 	local url=$1
@@ -102,6 +105,7 @@ for specification in "${PACKAGES[@]}"; do
 	IFS='|' read -r url filename expected <<< "$specification"
 	fetch "$url" "$filename" "$expected"
 done
+fetch "$HACKMII_ISO_URL" iso_template.iso.bz2 "$HACKMII_ISO_BZ2_SHA256"
 
 rm -rf "$TOOLS_DIR" "$BUILD_DIR"
 mkdir -p "$TOOLS_DIR" "$BUILD_DIR" "$ARTIFACT_DIR"
@@ -121,6 +125,22 @@ import zipfile
 
 with zipfile.ZipFile(sys.argv[1]) as archive:
     archive.extractall(sys.argv[2])
+PY
+python3 - "$PACKAGE_CACHE/iso_template.iso.bz2" "$BUILD_DIR/hackmii.iso" "$HACKMII_ISO_SHA256" <<'PY'
+import bz2
+import hashlib
+import sys
+
+digest = hashlib.sha256()
+with bz2.open(sys.argv[1], "rb") as source, open(sys.argv[2], "wb") as destination:
+    while True:
+        block = source.read(1024 * 1024)
+        if not block:
+            break
+        digest.update(block)
+        destination.write(block)
+if digest.hexdigest() != sys.argv[3]:
+    raise SystemExit("SHA256 afviger for den udpakkede HackMii ISO")
 PY
 
 export DEVKITPRO="$TOOLS_DIR"
@@ -169,6 +189,30 @@ build_original_wbfs() {
 		--region JAPAN
 }
 
+build_direct_pal_wbfs() {
+	local source=$1
+	local output=$2
+	local extraction=$3
+	local reference=$4
+
+	"$WIT" copy --overwrite --region EUROPE "$source" "$output"
+	"$WIT" verify "$output"
+	mkdir -p "$extraction" "$reference"
+	"$WIT" extract --overwrite "$output" "$extraction"
+	"$WIT" extract --overwrite "$source" "$reference"
+	python3 "$ROOT_DIR/scripts/valider_artefakter.py" \
+		--dol "$reference/sys/main.dol" \
+		--wbfs "$output" \
+		--udpakning "$extraction" \
+		--skabelon "$reference" \
+		--id TMPLTP \
+		--titel "Sample Template ISO" \
+		--region EUROPE \
+		--reference-udpakning "$reference" \
+		--reference-region USA
+	"$WIT" dump -lll "$output" | grep -E 'DATA 0[[:space:]]+50000[[:space:]]' >/dev/null
+}
+
 copy_usb() {
 	local source=$1
 	local destination=$2
@@ -195,17 +239,21 @@ build_wbfs "$BUILD_DIR/kontrol-fst" "$BUILD_DIR/kontrol.wbfs" \
 	KBCP01 kontrol "$BUILD_DIR/kontrol-udpakning"
 build_original_wbfs "$BUILD_DIR/original-fst" "$BUILD_DIR/original.wbfs" \
 	"$BUILD_DIR/original-udpakning"
+build_direct_pal_wbfs "$BUILD_DIR/hackmii.iso" "$BUILD_DIR/direkte-pal.wbfs" \
+	"$BUILD_DIR/direkte-pal-udpakning" "$BUILD_DIR/hackmii-udpakning"
 
 CONCEPT_ARTIFACT="$ARTIFACT_DIR/konceptbevis [KBPP01].wbfs"
 CONTROL_ARTIFACT="$ARTIFACT_DIR/kontrol [KBCP01].wbfs"
 ORIGINAL_ARTIFACT="$ARTIFACT_DIR/original [TMPLTP].wbfs"
+DIRECT_PAL_ARTIFACT="$ARTIFACT_DIR/direkte-pal [TMPLTP].wbfs"
 cp "$ROOT_DIR/program/konceptbevis.dol" "$ARTIFACT_DIR/konceptbevis.dol"
 cp --sparse=always "$BUILD_DIR/konceptbevis.wbfs" "$CONCEPT_ARTIFACT"
 cp --sparse=always "$BUILD_DIR/kontrol.wbfs" "$CONTROL_ARTIFACT"
 cp --sparse=always "$BUILD_DIR/original.wbfs" "$ORIGINAL_ARTIFACT"
+cp --sparse=always "$BUILD_DIR/direkte-pal.wbfs" "$DIRECT_PAL_ARTIFACT"
 (
 	cd "$ARTIFACT_DIR"
-	sha256sum konceptbevis.dol 'konceptbevis [KBPP01].wbfs' 'kontrol [KBCP01].wbfs' 'original [TMPLTP].wbfs' > SHA256SUMS
+	sha256sum konceptbevis.dol 'konceptbevis [KBPP01].wbfs' 'kontrol [KBCP01].wbfs' 'original [TMPLTP].wbfs' 'direkte-pal [TMPLTP].wbfs' > SHA256SUMS
 )
 
 if [[ -n "$USB_PATH" ]]; then
@@ -213,10 +261,12 @@ if [[ -n "$USB_PATH" ]]; then
 	copy_usb "$CONCEPT_ARTIFACT" "$USB_PATH/wbfs/konceptbevis [KBPP01].wbfs"
 	copy_usb "$CONTROL_ARTIFACT" "$USB_PATH/wbfs/kontrol [KBCP01].wbfs"
 	copy_usb "$ORIGINAL_ARTIFACT" "$USB_PATH/wbfs/original [TMPLTP].wbfs"
+	copy_usb "$DIRECT_PAL_ARTIFACT" "$USB_PATH/wbfs/direkte-pal [TMPLTP].wbfs"
 fi
 
 printf 'DOL: %s\n' "$ARTIFACT_DIR/konceptbevis.dol"
 printf 'WBFS: %s\n' "$CONCEPT_ARTIFACT"
 printf 'KontrolWBFS: %s\n' "$CONTROL_ARTIFACT"
 printf 'Originalkontrol: %s\n' "$ORIGINAL_ARTIFACT"
+printf 'Direkte PAL-kontrol: %s\n' "$DIRECT_PAL_ARTIFACT"
 cat "$ARTIFACT_DIR/SHA256SUMS"
