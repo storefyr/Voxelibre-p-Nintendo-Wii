@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-EXPECTED_SHA256=ff3c749f9c9a6117998b956eca36baa18b335c7745903f0e5fb5771a2b1c00d7
-CONTROL_URL=https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/b711457c62e747ed879a849a7a7b90e109a08425/artefakter/kontrol%20%5BKBCP01%5D.wbfs
+EXPECTED_SHA256=5e961d8255cd4bedaed0f31ab01f5162121a05d9fe55e9abe4b0a42711a97ca4
+CONTROL_URL=https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/2b5977548d8c69c946d46ada45268b5941a1785f/artefakter/original%20%5BTMPLTP%5D.wbfs
 
 usage() {
 	printf 'Brug: %s USB_MONTERINGSSTI\n' "$0"
@@ -18,7 +18,7 @@ print_next_steps() {
 	printf '%s\n' '1. Afmonter USB-drevet sikkert fra computeren.'
 	printf '%s\n' '2. Sæt USB-drevet i Nintendo Wii.'
 	printf '%s\n' '3. Start USBLoader GX, og åbn spiloversigten med WBFSfiler.'
-	printf '%s\n' '4. Vælg kontrol [KBCP01].wbfs, og tryk START. Åbn ikke Homebrew Launcher.'
+	printf '%s\n' '4. Vælg original [TMPLTP].wbfs, og tryk START. Åbn ikke Homebrew Launcher.'
 	printf '%s\n' 'Skriv resultatet: menu fra Homebrew Channel, sort skærm med frysning eller en fejlmeddelelse.'
 }
 
@@ -59,7 +59,7 @@ if [[ ! -d "$WBFS_DIR" ]]; then
 	exit 1
 fi
 
-DESTINATION="$WBFS_DIR/kontrol [KBCP01].wbfs"
+DESTINATION="$WBFS_DIR/original [TMPLTP].wbfs"
 
 if [[ -e "$DESTINATION" ]]; then
 	if [[ ! -f "$DESTINATION" ]]; then
