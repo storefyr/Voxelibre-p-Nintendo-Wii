@@ -75,7 +75,7 @@ Resultater:
 - `artefakter/direkte-pal [TMPLTP].wbfs`
 - `artefakter/SHA256SUMS`
 
-Artefakterne er også versionsstyrede, så færdige WBFSfiler kan hentes fra GitHub uden en lokal bygning. Den aktuelle standardartefakt er valideret med to artefaktbygninger uden kompilering. Den fulde kompilering kontrolleres nu af GitHub Actions, og resultatet registreres i [VALIDERING.md](VALIDERING.md) efter kørslen.
+Artefakterne er også versionsstyrede, så færdige WBFSfiler kan hentes fra GitHub uden en lokal bygning. Den fulde kompilering og artefaktsammenligning bestod i GitHub Actionskørsel `52613895442` på commit `62495e24bbbf3aba0804ac671b5b7f33b30df5b4`. DOL og konceptWBFS blev byteidentiske med den allerede afprøvede fil, så ingen ny Wii-test er nødvendig for dette resultat. Den midlertidige tredjepartspakkekilde er stadig markeret i byggevejledningen og skal fjernes, når en officiel forsyningsvej igen er mulig.
 
 ## Succeskriterium for det fulde konceptbevis
 

@@ -420,4 +420,16 @@ Den nonstokastiske instans godkendte fortsat arbejde med `wii.leseratte10.de` so
 
 De verificerede adresser er registreret i `scripts/pakkearkiv.tsv`. GitHubworkflowen aktiverer dem udtrykkeligt med `VOXELIBRE_PACKAGE_ARCHIVE=1`. Uden denne variabel bruger byggescriptet stadig de officielle URLer. Arkivet er ikke en officiel devkitProvært, og løsningen skal fjernes, når en officiel forsyningsvej igen er mulig. Kontrolkopierne blev fjernet efter hashkontrollen. Der er ikke kørt en lokal kompilering.
 
-Resultatet fra den fulde GitHubbygning med arkivkilden afventer CIkørslen.
+GitHub Actionskørsel `52613895442` på commit `62495e24bbbf3aba0804ac671b5b7f33b30df5b4` bestod alle trin den `2026-12-29T21:08:08Z`. Loggen viser præcist ni hentninger fra `wii.leseratte10.de` og nul hentninger fra `pkg.devkitpro.org`. Den anvendte oversætter var `powerpc-eabi-gcc (devkitPPC) 15.2.0`.
+
+Kompilering, WBFSkomposition, udpakning og alle indlejrede valideringer bestod. Den afsluttende kontrol meldte `OK` for alle fem artefakter, og `git diff --exit-code -- artefakter` var tom:
+
+- DOL: `7167a28d8936b344215c51d620793dfd119d55bb1ed497211be86210f204261e`.
+- KonceptWBFS: `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3`.
+- KontrolWBFS: `ff3c749f9c9a6117998b956eca36baa18b335c7745903f0e5fb5771a2b1c00d7`.
+- Originalkontrol: `5e961d8255cd4bedaed0f31ab01f5162121a05d9fe55e9abe4b0a42711a97ca4`.
+- Direkte PALkontrol: `bc1e28520c1e51b40cb4fe6791b181b945b86d1c3d673210276926b8245c1374`.
+
+Den fulde standardbygning inklusive kompilering er dermed reproduceret på GitHub uden kommercielle referencefiler. Resultatet er byteidentisk med den fil, som allerede er afprøvet på destinationsmaskinellen, så ingen ny destinationsprøve er nødvendig. Arkivkilden er stadig en midlertidig tredjepartsløsning og skal fjernes, når en officiel forsyningsvej igen er mulig.
+
+Manifestet bestod kontrol for ni entydige filer og fuld dækning. Scriptet stoppede korrekt ved en ugyldig arkivværdi og ved et manglende manifest. `bash -n`, YAMLparking, terminologkontrol, stedordskontrol og `git diff --check` bestod. Shellcheck og actionlint er ikke installeret og blev ikke kørt.
