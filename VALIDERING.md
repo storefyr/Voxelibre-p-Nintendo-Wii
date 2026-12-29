@@ -75,7 +75,7 @@ Bygning med de fastlåste værktøjer og `scripts/valider_artefakter.py` er best
 | `common_key_index` og IOS | Uændret `151` og IOS 21 |
 | `kontrol`, `original` og `direkte-pal` | Byteidentiske med forrige bygning |
 
-Den nye artefakt er testet på destinationsmaskinellen fra USBLoader GXs spiloversigt. Resultatet var sort skærm og frysning uden synlige trinmarkører. Den præcise nye DOL er efterfølgende testet som løs fil gennem Homebrew Launcher og meldtes med `Sekunder stiger.` DOLens videoinitialisering, `WPAD_Init()` og tælleløkke er dermed dokumenteret i miljøet i Homebrew Launcher, men ikke i discmiljøet. Næste isolerede variabel er apploaderen. Den tidligere SHA256 `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec` tilhører den første fejlede version.
+Den nye artefakt er testet på destinationsmaskinellen fra USBLoader GXs spiloversigt. Resultatet var sort skærm og frysning uden synlige trinmarkører. Den præcise nye DOL er efterfølgende testet som løs fil gennem Homebrew Launcher og meldtes med `Sekunder stiger.` DOLens videoinitialisering, `WPAD_Init()` og tælleløkke er dermed dokumenteret i miljøet i Homebrew Launcher, men ikke i discmiljøet. Apploaderen blev derefter valgt som næste isolerede variabel. Den tidligere SHA256 `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec` tilhører den første fejlede version.
 
 ## Rettelse af den tidligere originalkontrol
 
@@ -201,4 +201,30 @@ Følgende kontroller er bestået:
 
 WITværten gav periodevis HTTP 502 under testene. Fejlgrenene for donorkontrolsum og manglende donor blev derfor også kørt med det allerede SHA256verificerede WITarkiv som midlertidig testdublet. Testdubletten blev fjernet omgående efter kørslen. De fulde forløb for A/A og syntetisk A/B samt fjernkommandoen blev gennemført med den almindelige hentning.
 
-Den kommercielle donor har ikke været tilgængelig lokalt. Standardforløbet med den kommercielle donor er derfor ikke fuldt testet lokalt, og ingen destinationsprøve med kommerciel apploader er endnu dokumenteret som bestået. Testfilen og donorapploaderen skal forblive lokale på USBlagerpinden og må ikke versionsstyres. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
+Den kommercielle donor har ikke været tilgængelig lokalt. Standardforløbet med den kommercielle donor blev imidlertid brugt til en destinationsprøve, som gav sort skærm og en frosset Wii fra spiloversigten. Apploaderen alene er dermed ikke tilstrækkelig. Testfilens SHA256 er ikke oplyst og registreres ikke som gættet værdi. Testfilen og donorapploaderen skal forblive lokale på USBlagerpinden og må ikke versionsstyres.
+
+## Isoleret BI2kontrol efter apploaderfejl
+
+Scriptcommit `9316fa1a46e6ba7950636cbb093613a2050cb475` bygger videre på den fejlede apploadertest og udskifter kun BI2. Kommandoen er:
+
+```bash
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/9316fa1a46e6ba7950636cbb093613a2050cb475/scripts/klargor_bi2_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+```
+
+Den oprindelige BI2 er 8.192 byte med SHA256 `681f04e354ca7a27c2f0ca4f05e51764d7224a5738a76122badef65cbd3b11d6`. Dens første felter omfatter `debug_monitor_size = 0`, `simulated_memory_size = 0`, `country_code = 0` og `dol_limit = 0`. ReferenceBI2 har SHA256 `e43ff23c01e65a86f82488345ca8aadabd8357d0dbeb83cf915c7d11b114dd9c`. Scriptet viser begge sæt tekniske felter før installation.
+
+Følgende åbne kontroller er bestået:
+
+- En syntetisk donor med ændret apploader og BI2 gennemgik først den validerede apploadertest og derefter den nye BI2test.
+- Trevejs sammenligningen dokumenterede, at den forrige fil kun havde apploaderændringer samt afledte data, og at den nye test kun havde BI2ændringer samt afledte kontrolsummer.
+- Egen DOL, apploader under BI2testen, `boot.bin` under BI2testen, FST, ticket, certifikat, DiscID og region forblev uændrede. DATAoffset, `common_key_index` og TMDsystemversion var ens.
+- Automatisk donorsøgning fandt det syntetiske par uden at vise dets filnavn, titel eller DiscID.
+- WIT copy, WIT verify og efterfølgende udpakning blev gennemført før installation. WIT bevarede donorBI2 byteidentisk, også med en bevidst afvigende `country_code`.
+- Kædet genoprettelse returnerede først til apploadertesten og derefter via den ældre sikkerhedskopi til den oprindelige basisfil. Begge testfiler blev bevaret med korrekte kontrolsummer.
+- Genoprettelsen afviste en destination, som var ændret siden testen, uden at overskrive den eller sikkerhedskopien.
+- Forkert donor, manglende donor, oprindelig destinationsfil og allerede udskiftet BI2 stoppede uden destinationsændring eller ny sikkerhedskopi.
+- En 128 MiB stor destinationsfil stoppede på størrelseskontrollen før kontrolsumberegning. Dermed kontrolsummeres en stor fremmed fil ikke.
+- `bash -n`, syntakskontrol af den indlejrede Python, artefakternes SHA256SUMS, `git diff --check` samt sprog- og stedordskontrol blev bestået. Hovedscriptet bruger ingen `chmod`.
+- RawURLen er byteidentisk med scriptfilen. Den præcise rawkommando gennemførte åben syntetisk BI2test og genoprettelse med kun WIThentningen erstattet af det verificerede lokale arkiv.
+
+WITværten gav HTTP 502 under de lokale test og ved almindelig hentning til fjernkørslen. Funktionstestene og rawkørslen brugte det allerede SHA256verificerede WITarkiv som midlertidig testdublet, som blev fjernet omgående efter hver testperiode. Almindelig WIThentning er derfor ikke dokumenteret som bestået. Den kommercielle BI2test afventer også destinationsprøve. Ingen kommerciel fil eller genereret test-WBFS er versionsstyret. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).

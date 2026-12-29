@@ -4,7 +4,7 @@
 
 Dette notat samler den skrivebeskyttede kildeanalyse af startkæden for de egne WBFSfiler. Formålet er at undgå en tilfældig kombinationsændring af IOS, region, ticket, apploader og WBFSgeometri. Der er endnu ikke fundet en bevist rodårsag.
 
-Den løse DOL og WBFSstarten er to forskellige prøver. Den tidligere løse DOL virkede gennem USBLoader GXs Homebrew Launcher, og den præcise nye DOL meldtes efterfølgende med `Sekunder stiger.` Alle de egne WBFSvarianter fejlede derimod fra spiloversigten med sort skærm og frysning. Det gør led før DOLens første markør til hovedsporet, men udelukker ikke en fejl, som kun opstår i discmiljøet. HOMEfejlen efter den tidligere løse DOL holdes adskilt fra dette spor.
+Den løse DOL og WBFSstarten er to forskellige prøver. Den tidligere løse DOL virkede gennem USBLoader GXs Homebrew Launcher, og den præcise nye DOL meldtes efterfølgende med `Sekunder stiger.` Alle de egne WBFSvarianter fejlede derimod fra spiloversigten med sort skærm og frysning. Den efterfølgende test med kommerciel referenceapploader og oprindelig BI2 gav samme resultat. Apploaderen alene er derfor ikke tilstrækkelig, og BI2 samt tidligere discmetadata er nu hovedsporet. Det udelukker ikke en fejl, som kun opstår i discmiljøet. HOMEfejlen efter den tidligere løse DOL holdes adskilt fra dette spor.
 
 ## Fastlåste kilder
 
@@ -26,6 +26,8 @@ Den løse DOL og WBFSstarten er to forskellige prøver. Den tidligere løse DOL 
   [file-formats.h](https://raw.githubusercontent.com/Wiimm/wiimms-iso-tools/fc1c0b840cb3ac41ca6e4f1d5e16da12b47eab58/project/src/libwbfs/file-formats.h).
 - HackMiis beskrivelse af den åbne apploader og ISOskabelon:
   [Open-Source Apploader, ISO template](https://hackmii.com/2008/08/open-source-apploader-iso-template/).
+- Generel apploaderdokumentation med BI2 og lowmem:
+  [Apploader hos GC-Forever](https://www.gc-forever.com/wiki/index.php?title=Apploader).
 - HackMiis beskrivelse af ticketfeltet ved `0x1f1`:
   [Korean Wii](https://hackmii.com/2008/09/korean-wii/).
 
@@ -130,6 +132,31 @@ Den kommercielle reference har `entry` `0x81200294`, `size` `0x1b5c`, `trailer` 
 
 HackMiis artikel beskriver skabelonen som en DVDorienteret 2008skabelon med Truchaafhængighed. Artiklen nævner også 32 MiB plads og behov for udfyldning før brænding. Det dokumenterer ikke kompatibilitet med moderne USBLoader GX og cIOS, men det er heller ikke bevis for, at den aktuelle WBFSfejl skyldes udfyldning.
 
+## BI2 og hukommelsesinitialisering
+
+Den oprindelige `sys/bi2.bin` er 8.192 byte med SHA256 `681f04e354ca7a27c2f0ca4f05e51764d7224a5738a76122badef65cbd3b11d6`. De første tolv 32bitord er aflæst lokalt fra den validerede artefakt:
+
+```text
+debug_monitor_size:    0x00000000
+simulated_memory_size: 0x00000000
+argument_offset:       0x00000000
+debug_flag:            0x00000000
+track_location:        0x00000000
+track_size:            0x00000000
+country_code:          0x00000000
+unknown_1:             0x00000001
+unknown_2:             0x00000001
+unknown_3:             0x00000005
+dol_limit:             0x00000000
+unknown_4:             0x04000000
+```
+
+HackMiiapploaderens `al_load` har et trin, som læser hele BI2området ved offset `0x440` til `fst_address - 0x2000`. Det efterfølgende trin sætter `lowmem->a_bi2` til denne adresse, men sætter selv `a_arena_hi`, `a_fst`, `a_fst_max_size` og `a_simulated_memory_size = 0x01800000`. BI2indholdet bruges dermed ikke af denne kilde til netop disse lowmemværdier. DOLen kan stadig læse BI2 gennem den gemte adresse.
+
+Den generelle apploaderdokumentation beskriver en anden kæde. Først læses de første 32 byte af BI2. Derefter bruges `debugMonSize` og `simMemSize` til debugmonitor og simuleret hukommelse, FSTadressen justeres, hele BI2 indlæses før FST, og `dolLimit` kontrolleres under DOLindlæsningen. Det gør BI2 relevant for samspillet med en kommerciel apploader, men dokumentationen beviser ikke den præcise opførsel i den anvendte kommercielle binær.
+
+Destinationsprøven med kommerciel referenceapploader og den oprindelige BI2 gav sort skærm og frysning. Næste isolerede hypotese er derfor, at apploaderen og BI2 skal passe sammen. Testen beholder den samme referenceapploader og ændrer kun BI2. En fejl i dette forsøg udelukker ikke ticket, `common_key_index`, cIOS eller tidligere discmetadata.
+
 ## DOLinitialisering og loaderens rettelser
 
 Den tidligere `program/source/main.c` kaldte `VIDEO_Init()` og derefter `WPAD_Init()`, før billedbuffer blev allokeret, `VIDEO_SetBlack(FALSE)` blev kaldt og den første tekst blev vist. En fejl i `WPAD_Init()` kunne derfor give sort skærm uden at nå programmets synlige tekst. Den tidligere løse DOL virkede under Homebrew Launcher, mens HOMEfejlen viser, at styrings- og returmiljøet skal holdes adskilt fra WBFScontaineren. Den præcise nye DOL er efterfølgende kontrolleret som løs fil og meldtes med `Sekunder stiger.` Det dokumenterer initialiseringen i miljøet i Homebrew Launcher, men ikke i discmiljøet.
@@ -138,19 +165,19 @@ r1272 laver også rettelser i DOLen før startpunktet. Standardværdierne har `v
 
 ## Konklusion og næste handling
 
-Der er ikke grundlag for at ændre `common_key_index`, IOS, apploader, PALtilstand og WBFSgeometri samtidigt. Den nye WBFS med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765` er testet og gav sort skærm uden synlige trinmarkører. Den præcise nye DOL virkede derimod som løs fil og meldtes med `Sekunder stiger.` Apploaderen er derfor den næste isolerede variabel. Det er en hypotese, ikke en bevist rodårsag.
+Der er ikke grundlag for at ændre `common_key_index`, IOS, apploader, BI2, PALtilstand og WBFSgeometri samtidigt. Den oprindelige nye WBFS gav sort skærm uden trinmarkører, den præcise nye DOL virkede som løs fil, og den kommercielle referenceapploader med oprindelig BI2 gav også sort skærm og frysning. BI2 er derfor den næste isolerede variabel. Det er en hypotese, ikke en bevist rodårsag.
 
-Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes A/Btesten med:
+Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes BI2testen med:
 
 ```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/f5aef46fa7fff1cb351915b6d0bbd1041edffc2d/scripts/klargor_apploader_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/9316fa1a46e6ba7950636cbb093613a2050cb475/scripts/klargor_bi2_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
 ```
 
-Scriptcommit `f5aef46fa7fff1cb351915b6d0bbd1041edffc2d` kræver den kendte basiskontrolsum og leder efter referenceapploaderen med SHA256 `b755f9ddd60d749f0b32146264d453023b0f6109fcb5cd6b6b06268ee32cacb3`. Kun apploaderen og afledte placeringer samt kontrolsumsdata må afvige. Egen DOL, BI2, FST, ticket, certifikat, DiscID, region, `common_key_index` og TMDsystemversion kontrolleres. Scriptet laver sikkerhedskopi og genoprettelse og viser ikke donorens filnavn, spiltitel eller DiscID.
+Scriptcommit `9316fa1a46e6ba7950636cbb093613a2050cb475` kræver den forrige apploadertest som destinationsfil og den oprindelige basisfil i sikkerhedskopien. Donorparret har SHA256 `b755f9ddd60d749f0b32146264d453023b0f6109fcb5cd6b6b06268ee32cacb3` for apploaderen og `e43ff23c01e65a86f82488345ca8aadabd8357d0dbeb83cf915c7d11b114dd9c` for BI2. Trevejs sammenligningen kontrollerer, at kun BI2 og afledte kontrolsummer ændres under den nye test. Apploader, DOL, `boot.bin`, FST, ticket, certifikat, DiscID, region, `common_key_index` og IOS skal bevares. Filstørrelsen kontrolleres før kontrolsumberegning, og donorens filnavn, spiltitel og DiscID vises ikke.
 
-Start skal ske fra USBLoader GXs spiloversigt med WBFSfiler, ikke gennem Homebrew Launcher. Der trykkes ikke på HOME. Stigende `Sekunder` viser, at donorapploaderen tillader discstart og gør HackMiiapploaderens kompatibilitet til hovedsporet. Ingen tekst betyder, at apploaderen alene ikke er tilstrækkelig, og at samspillet med BI2 samt tidligere led skal undersøges. Stop ved `WPAD VENTER` peger på `WPAD_Init()` i discmiljøet, mens `WPAD OK` med stillestående tæller peger på den efterfølgende løkke.
+Start skal ske fra USBLoader GXs spiloversigt med WBFSfiler, ikke gennem Homebrew Launcher. Der trykkes ikke på HOME. Stigende `Sekunder` viser, at donorapploaderen og donorBI2 sammen tillader discstart og gør deres samspil til hovedsporet. Ingen tekst betyder, at heller ikke parret er tilstrækkeligt, og at ticket, `common_key_index`, cIOS og tidligere discmetadata derefter skal undersøges isoleret. Stop ved `WPAD VENTER` peger på `WPAD_Init()` i discmiljøet, mens `WPAD OK` med stillestående tæller peger på den efterfølgende løkke.
 
-Scriptet er valideret med åben A/A, syntetisk åben A/B, genoprettelse, fejlstop og den præcise fjernkommando. Den kommercielle donor har ikke været tilgængelig lokalt, så standarddonorforløbet og destinationsprøven er endnu ikke dokumenteret som bestået. En vellykket destinationsprøve med donorapploader vil heller ikke være et bevis for en fuldt uafhængig åben erstatning. Den fulde fremgangsmåde og genoprettelse findes i [KONTROL.md](KONTROL.md), og testresultaterne findes i [VALIDERING.md](VALIDERING.md).
+Scriptet er valideret med åbne syntetiske donorpar, automatisk donorsøgning, anonymisering, kædet genoprettelse og sikre fejlstop. RawURLen er byteidentisk. Den præcise rawkommando gennemførte åben syntetisk BI2test og genoprettelse med kun WIThentningen erstattet af det verificerede lokale arkiv. Almindelig WIThentning gav HTTP 502 og er ikke dokumenteret som bestået. Testdubletten er fjernet, og den kommercielle BI2destinationsprøve afventer. En vellykket destinationsprøve med donorparret vil heller ikke være et bevis for en fuldt uafhængig åben startkæde. Den fulde fremgangsmåde og genoprettelse findes i [KONTROL.md](KONTROL.md), og testresultaterne findes i [VALIDERING.md](VALIDERING.md).
 
 ## Separat HOMEspor
 

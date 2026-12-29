@@ -22,30 +22,36 @@ Den efterfølgende direkte `direkte-pal [TMPLTP].wbfs` blev også startet fra sp
 
 Referencekontrollen er gennemført med **USBLoader GX 3.0 revision 1272**: kommercielle WBFSspil starter normalt på samme Wii og USBdrev. En generel fejl i USBdrevet er derfor usandsynlig. Begge aflæste spil bruger `Use global`, så den viste IOSindstilling forklarer ikke forskellen.
 
-Den nuværende `konceptbevis [KBPP01].wbfs` har SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Den er nu også startet på Wii fra spiloversigten og gav sort skærm og frysning uden synlige trinmarkører. Den tidligere version med SHA256 `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec` gav samme hovedresultat.
+Den oprindelige nye `konceptbevis [KBPP01].wbfs` havde SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765` og gav sort skærm og frysning uden synlige trinmarkører. Den tidligere version med SHA256 `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec` gav samme hovedresultat.
 
-## Næste kontrol af apploaderen i discstartkæden
+Den efterfølgende A/Btest udskiftede kun apploaderen med den kommercielle referenceapploader og beholdt den oprindelige BI2. Også denne test gav sort skærm og en frosset Wii fra spiloversigten. Apploaderen alene er dermed ikke tilstrækkelig, og netop denne test skal ikke gentages.
 
-Den nye løse DOL virker, men den nye WBFSfil gav sort skærm uden trinmarkører. Næste enkeltvariable kontrol udskifter derfor kun HackMiiapploaderen med referenceapploaderen fra en allerede virkende kommerciel WBFSfil. Egen DOL, BI2, FST, ticket, certifikat, DiscID, region, `common_key_index` og IOS skal forblive uændrede.
+## Næste kontrol af BI2 i apploaderstartkæden
+
+Den kommercielle apploader med den oprindelige BI2 gav sort skærm og frysning. Næste kontrol beholder derfor netop denne apploader og udskifter kun BI2 med referenceBI2 fra en virkende kommerciel WBFSfil. Dermed er BI2 den eneste ændrede startfil i forhold til den netop fejlede test.
+
+Kilden til den almindelige apploader viser, at BI2 bruges til debugmonitor, simuleret hukommelse, FSTplacering og DOLgrænse. Den oprindelige BI2 har SHA256 `681f04e354ca7a27c2f0ca4f05e51764d7224a5738a76122badef65cbd3b11d6`, `simulated_memory_size = 0` og `dol_limit = 0`. Scriptet viser både de oprindelige og donerede BI2felter før installationen.
 
 Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes kontrollen med én kommando:
 
 ```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/f5aef46fa7fff1cb351915b6d0bbd1041edffc2d/scripts/klargor_apploader_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/9316fa1a46e6ba7950636cbb093613a2050cb475/scripts/klargor_bi2_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
 ```
 
-Kommandoen kører scriptet i en separat `bash`-proces. Scriptet kræver basisfilens kendte SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`, henter den fastlåste WITversion og leder efter donorapploaderen med SHA256 `b755f9ddd60d749f0b32146264d453023b0f6109fcb5cd6b6b06268ee32cacb3`. Kun apploaderen uddrages; hele kommercielle WBFSfiler kontrolsummeres ikke. Donorens filnavn, spiltitel og DiscID vises ikke.
+Destinationsfilen skal stadig være den forrige apploadertest med referenceapploaderen og den oprindelige BI2. Den oprindelige basisfil skal findes i dens sikkerhedskopi med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Scriptet stopper uden ændringer, hvis disse forudsætninger ikke er opfyldt. Filstørrelsen kontrolleres før kontrolsumberegning, så en stor fremmed fil ikke kontrolsummeres.
 
-Testfilen bygges og verificeres lokalt, før den lægges under det kendte filnavn. En entydig sikkerhedskopi og et genoprettelsesscript oprettes under `wbfs/kontrol-backup-XXXXXX`. Donorapploaderen forbliver kun på den lokale USBlagerpind og versionsstyres ikke.
+Scriptet leder efter donorparret med SHA256 for apploaderen `b755f9ddd60d749f0b32146264d453023b0f6109fcb5cd6b6b06268ee32cacb3` og SHA256 for BI2 `e43ff23c01e65a86f82488345ca8aadabd8357d0dbeb83cf915c7d11b114dd9c`. Kun disse to filer uddrages. Hele kommercielle WBFSfiler kontrolsummeres ikke, og donorens filnavn, spiltitel og DiscID vises ikke.
 
-Efter sikker afmontering skal testen startes fra USBLoader GXs **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Vælg `konceptbevis [KBPP01].wbfs`, tryk på START og undlad HOME. Den sidste synlige linje og om `Sekunder` stiger, er det nødvendige resultat.
+En trevejs sammenligning kontrollerer original, forrige apploadertest og ny BI2test. Egen DOL, apploader, `boot.bin`, FST, ticket, certifikat, DiscID, region, `common_key_index` og IOS skal forblive uændrede under BI2testen. Kun BI2 og afledte kontrolsummer må afvige. Sikkerhedskopien returnerer til tilstanden umiddelbart før BI2testen, mens den ældre apploadersikkerhedskopi bevares til separat genoprettelse.
 
-- Stigende `Sekunder` viser, at donorapploaderen tillader discstart. Det er ikke et bevis for en fuldt uafhængig åben apploader.
-- Ingen tekst betyder, at apploaderen alene ikke er tilstrækkelig; samspillet med BI2 og tidligere led skal derefter undersøges.
+Efter sikker afmontering skal testen startes fra USBLoader GXs **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Vælg `konceptbevis [KBPP01].wbfs`, tryk på START og undlad HOME.
+
+- Stigende `Sekunder` viser, at kombinationen af donorapploader og donorBI2 tillader discstart.
+- Ingen tekst betyder, at heller ikke dette par er tilstrækkeligt. Ticket, `common_key_index`, cIOS og tidligere discmetadata skal derefter undersøges isoleret.
 - Stop ved `TRIN 2: WPAD VENTER` peger på `WPAD_Init()` i discmiljøet.
 - `TRIN 2: WPAD OK` med stillestående `Sekunder` peger på den efterfølgende løkke i discmiljøet.
 
-Scriptet er valideret med åben A/A, en åben syntetisk A/B med større apploader, genoprettelse, sikre fejlstop og den præcise fjernkommando. Den kommercielle donor har ikke været tilgængelig lokalt, så standarddonorforløbet og den kommercielle destinationsprøve er endnu ikke dokumenteret som bestået. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
+Scriptet er valideret med åbne syntetiske donorpar, automatisk donorsøgning, anonymisering, kædet genoprettelse og sikre fejlstop. RawURLen er byteidentisk med scriptfilen. Den præcise rawkommando gennemførte åben syntetisk BI2test og genoprettelse med kun WIThentningen erstattet af det verificerede lokale arkiv. Almindelig WIThentning gav HTTP 502 og er ikke dokumenteret som bestået. Testdubletten er fjernet. Den kommercielle BI2test afventer destinationsprøve. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
 
 ## Bygning
 
