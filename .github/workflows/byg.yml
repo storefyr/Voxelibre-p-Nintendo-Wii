@@ -1,0 +1,49 @@
+name: Byg og valider WBFS
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+env:
+  DEVKITPPC_IMAGE: devkitpro/devkitppc:20260127@sha256:f6e17cfed21368913d289d42b7ad1897ca4f699ca4e53ae4b4715cddadec2c7a
+
+jobs:
+  byg:
+    name: Fuld bygning og artefaktkontrol
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Hent depot
+        uses: actions/checkout@v5
+
+      - name: Bevar forventede kontrolsummer
+        run: cp artefakter/SHA256SUMS "$RUNNER_TEMP/forventet-SHA256SUMS"
+
+      - name: Byg alle artefakter med fastlåste pakker
+        run: |
+          docker run --rm --entrypoint /bin/bash \
+            -e VOXELIBRE_PACKAGE_ARCHIVE=1 \
+            -v "$GITHUB_WORKSPACE:/work" \
+            -w /work \
+            "$DEVKITPPC_IMAGE" \
+            -c '
+              set -euo pipefail
+              apt-get update
+              apt-get install -y --no-install-recommends zstd
+              ./scripts/byg_konceptbevis.sh
+            '
+
+      - name: Genvind filrettigheder
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
+
+      - name: Sammenlign med versionsstyrede artefakter
+        run: |
+          (cd artefakter && sha256sum -c "$RUNNER_TEMP/forventet-SHA256SUMS")
+          git diff --exit-code -- artefakter
