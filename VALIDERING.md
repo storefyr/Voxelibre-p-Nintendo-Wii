@@ -255,7 +255,7 @@ TMDen har signaturtype `0x10001`, payload ved `0x140` og `sys_version` ved absol
 - `bash -n`, syntakskontrol af begge indlejrede Pythonblokke, artefakternes SHA256SUMS, `git diff --check` samt sprog- og stedordskontrol blev bestået.
 - RawURLen var byteidentisk med scriptfilen. Rawscriptet gennemførte en frisk åben syntetisk TMDtest og genoprettelse med almindelig WIThentning og syntetiske referencekontrolsummer som ekstra argumenter. Ingen testdublet blev brugt. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under valideringen.
 
-Den kommercielle TMDtest blev efterfølgende startet fra USBLoader GXs spiloversigt. Destinationsresultatet var `Sort skærm igen, frosset Wii`. TMDsystemversion IOS 53 er dermed ikke tilstrækkelig alene, og testen skal ikke gentages. Testfilens faktiske SHA256 er ikke oplyst og registreres ikke som en gættet værdi. Den aktuelle analysestatus findes i [KONTROL.md](KONTROL.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
+Den kommercielle TMDtest blev efterfølgende startet fra USBLoader GXs spiloversigt. Destinationsresultatet var `Sort skærm igen, frosset Wii`. TMDsystemversion IOS 53 er dermed ikke tilstrækkelig alene, og testen skal ikke gentages. Testfilens faktiske SHA256 er efterfølgende oplyst som `685c1ab1efa2ac7597eb02869f7b3fd57f3ebc1e9df5112ab99490c7d2628dd1`. Den aktuelle analysestatus findes i [KONTROL.md](KONTROL.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
 
 ## Isoleret common keykontrol efter TMDfejl
 
@@ -279,9 +279,32 @@ Følgende åbne kontroller er bestået:
 - Sikkerhedskopi, genoprettelse, gentagen genoprettelse og bevarelse af både basisfil og testfil bestod. En ændret destination eller testkopi blev afvist uden overskrivning.
 - Allerede ændret ticket, forkerte kontrolsummer for apploader og BI2, IOS 21, oprindelig destinationsfil, manglende originalkopi og en destinationsfil på 6.291.457 byte stoppede uden destinationsændring. Den store fil stoppede på størrelseskontrollen før kontrolsumberegning.
 - Forventede stop med `ValueError` vises nu som en kort dansk meddelelse, som begynder med `Stop:`, uden Pythontraceback. Uventede programmeringsfejl kan stadig vises med traceback.
-- `bash -n`, syntakskontrol af begge indlejrede Pythonblokke, artefakternes SHA256SUMS, `git diff --check` samt sprog-, stedords- og terminologikontrol blev bestået.
+- `bash -n`, syntakskontrol af begge indlejrede Pythonblokke, artefakternes SHA256SUMS, `git diff --check` samt sprogkontrol, stedordskontrol og terminologkontrol blev bestået.
 - RawURLen var byteidentisk med scriptfilen. Rawscriptet gennemførte en frisk åben syntetisk common keytest og genoprettelse med almindelig WIThentning og syntetiske referencekontrolsummer som ekstra argumenter. Ingen testdublet blev brugt. Standardkommandoen med de kommercielle standardværdier var ikke kørt mod en kommerciel fil under den forudgående åbne validering. Den efterfølgende destinationskørsel er registreret nedenfor.
 
 Den kommercielle common keytest blev efterfølgende startet fra USBLoader GXs spiloversigt. Den nonstokastiske instans rapporterede `ekunder` stiger. Meldingen fortolkes som `Sekunder` stiger. WBFSstart og DOLens tælleløkke virkede dermed med nøgleindeks `0`, det beholdte IOS 53 og referenceparret. Den foregående TMDtest med nøgleindeks `151` fejlede, så nøgleindeksændringen er den observerede forskel i dette A/Bforløb.
 
-Resultatet er ikke en fuldt uafhængig åben startkæde, fordi referenceapploaderen og referenceBI2 stadig er kommercielle. Testfilens faktiske SHA256, sikkerhedskopisti og præcise sidste skærmlinje er endnu ikke oplyst og registreres ikke som gættede værdier. Den vellykkede fil skal bevares uden genoprettelse eller overskrivning. En ny test skal først fastlåses efter entydig identifikation og må kun udskifte én kommerciel referencekomponent ad gangen. Ingen kommerciel fil eller genereret WBFStestfil er versionsstyret. Den aktuelle status findes i [KONTROL.md](KONTROL.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
+Resultatet er ikke en fuldt uafhængig åben startkæde, fordi referenceapploaderen og referenceBI2 stadig er kommercielle. Testfilens faktiske SHA256 er efterfølgende oplyst som `392c603b0f817ce5345e36c5e52979c5f471fce0bfd3cf2d8054f83b4d44621a`, og common keysikkerhedskopien er `wbfs/kontrol-backup-2RJi65`. Den præcise sidste skærmlinje er ikke oplyst, men den rapporterede tællerstigning er registreret. Den vellykkede fil skal bevares som udgangspunkt for den isolerede apploadertest. Ingen kommerciel fil eller genereret WBFStestfil er versionsstyret. Den aktuelle status findes i [KONTROL.md](KONTROL.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
+
+## Isoleret kontrol med egen apploader efter common keystart
+
+Scriptcommit `fe95b8f890e0a3da5a9953506114f97697014807` bygger videre på den vellykkede common keytest med SHA256 `392c603b0f817ce5345e36c5e52979c5f471fce0bfd3cf2d8054f83b4d44621a`. Kun referenceapploaderen udskiftes med den egne version med SHA256 `85cfe6cc33dbab76baa3164efa14c125a820c6f4de5332fd1a5f5cd6cba4dea4`. ReferenceBI2, IOS 53, nøgleindeks `0`, egen DOL, ticket og øvrige kontrollerede metadata bevares. Kommandoen er:
+
+```bash
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/fe95b8f890e0a3da5a9953506114f97697014807/scripts/klargor_egen_apploader_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+```
+
+Destinationens størrelse og præcise kontrolsum kontrolleres før WIT hentes. Den oprindelige basisfil med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765` skal findes i en sikkerhedskopi. Scriptet stopper uden destinationsændring, hvis forudsætningerne ikke er opfyldt.
+
+Følgende åbne kontroller er bestået:
+
+- Den syntetiske common keybasis med SHA256 `83ae5335f8b2fe40632710da10f5135babdae3aaf68f995ab675a5baad5ca243` og syntetiske referencekontrolsummer gav apploadertesten SHA256 `88fc62c6e7b8544f71bf3f6341a0a9d3938bceb9f3da9e8e24cde94fdf357981`. Begge værdier er udelukkende syntetiske og ikke den nonstokastiske instans’ kommercielle testværdier.
+- En yderligere syntetisk placeringsvariant med SHA256 `4416aacfb0f04d1c35d3eae26eeb90e1e18ceba32252cb83cdf8f4d694eedd52` for basisfilen gav samme slutsum `88fc62c6e7b8544f71bf3f6341a0a9d3938bceb9f3da9e8e24cde94fdf357981`. Varianten kontrollerede afledte ændringer i `boot.bin` ved `0x422` og `0x426`.
+- Den første syntetiske test ændrede `tmd.bin` ved `0x19a` og `0x1f4..0x207` samt `h3.bin` ved `0x0..0x13`. `boot.bin` var uændret. Alle ændringer lå inden for de udtrykkeligt tilladte afledte felter.
+- BI2, DOL, ticket, FST, certifikat, DiscID og region var byteidentiske med common keybasis. DATAoffset forblev `0xf800000`, nøgleindeks `0` og TMDsystemversion IOS 53. Testfilens størrelse forblev 6.291.456 byte.
+- Gentagen kørsel stoppede på den ændrede destinationskontrolsum uden ny sikkerhedskopi. Forkert referenceapploader og manglende original stoppede uden destinationsændring. En destinationsfil på 6.291.457 byte stoppede før kontrolsumberegning.
+- Genoprettelse returnerede til common keybasis og bevarede både basisfil og testfil. Gentagen genoprettelse bestod. En ændret destination og en ændret testkopi blev afvist uden overskrivning.
+- Forventede Pythonfejl vises som korte danske meddelelser, som begynder med `Stop:`, uden Pythontraceback. `bash -n`, begge indlejrede Pythonblokke, artefakternes SHA256SUMS, `git diff --check` samt sprogkontrol, stedordskontrol og terminologkontrol bestod. Shellcheck er ikke installeret og blev ikke kørt.
+- RawURLen var byteidentisk med scriptfilen. Rawscriptet gennemførte en frisk åben syntetisk test og genoprettelse med almindelig WIThentning, syntetiske ekstra argumenter og ingen testdublet. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under den lokale validering.
+
+Den kommercielle test med egen apploader afventer destinationsprøve på Wii. Dens faktiske SHA256 kendes først fra scriptets uddata og må ikke erstattes af den syntetiske værdi `88fc62c6e7b8544f71bf3f6341a0a9d3938bceb9f3da9e8e24cde94fdf357981`. Et vellykket resultat fjerner kun apploaderafhængigheden, fordi referenceBI2 stadig indgår. Ingen kommerciel fil eller genereret WBFStestfil er versionsstyret. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).

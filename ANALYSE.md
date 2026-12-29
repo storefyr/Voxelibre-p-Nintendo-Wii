@@ -181,13 +181,15 @@ r1272 laver også rettelser i DOLen før startpunktet. Standardværdierne har `v
 
 ## Konklusion og næste handling
 
-Referenceapploaderen med oprindelig BI2, referenceapploaderen med referenceBI2 og TMDtesten med IOS 53 og nøgleindeks `151` gav alle sort skærm og frysning. Common keytesten ændrede derefter kun nøgleindekset til `0` og WITs to afledte maskebyte. Den nonstokastiske instans rapporterede `ekunder` stiger, hvilket fortolkes som `Sekunder` stiger.
+Referenceapploaderen med oprindelig BI2, referenceapploaderen med referenceBI2 og TMDtesten med IOS 53 og nøgleindeks `151` gav alle sort skærm og frysning. Common keytesten ændrede derefter kun nøgleindekset til `0` og WITs to afledte maskebyte. Den rapporterede stigende sekundtæller viser WBFSstart og DOLens tælleløkke i discmiljøet for netop denne kombination.
 
-WBFSstart og DOLens tælleløkke virkede dermed i discmiljøet for netop denne kombination. Den observerede forskel fra den fejlede TMDtest er nøgleindeksændringen, så `common_key_index` er nu hovedsporet. Resultatet beviser ikke en generel rodårsag for alle tidligere varianter og ikke en fuldt uafhængig åben startkæde. Referenceapploaderen og referenceBI2 er stadig kommercielle, og den faktiske cIOSopførsel er ikke målt.
+Den faktiske TMDtest har SHA256 `685c1ab1efa2ac7597eb02869f7b3fd57f3ebc1e9df5112ab99490c7d2628dd1`, og den vellykkede common keytest har SHA256 `392c603b0f817ce5345e36c5e52979c5f471fce0bfd3cf2d8054f83b4d44621a`. Common keysikkerhedskopien er `wbfs/kontrol-backup-2RJi65`. Nøgleindeksændringen er den observerede forskel fra den fejlede TMDtest, men resultatet beviser ikke en generel rodårsag eller en fuldt uafhængig åben startkæde.
 
-Den vellykkede common keytest skal bevares som udgangspunkt. Dens faktiske SHA256, sikkerhedskopisti og præcise sidste skærmlinje er endnu ikke rapporteret og må ikke gættes. Først derefter kan en ny destinationskontrol fastlåses. Den skal udskifte kun én kommerciel referencekomponent ad gangen med den egne version og bevare nøgleindeks `0`, IOS 53, egen DOL og øvrige kontrollerede metadata. Referenceapploader og referenceBI2 må ikke begge ændres i samme test. Ingen ny destinationskommando er udstedt endnu.
+Næste isolerede variabel er apploaderen. Scriptcommit `fe95b8f890e0a3da5a9953506114f97697014807` kræver den præcise common keykontrolsum og udskifter kun referenceapploaderen med den egne version med SHA256 `85cfe6cc33dbab76baa3164efa14c125a820c6f4de5332fd1a5f5cd6cba4dea4`. ReferenceBI2, IOS 53, nøgleindeks `0`, egen DOL, ticket og øvrige kontrollerede metadata bevares. Testen undersøger, om den tidligere apploaderfejl skyldtes den daværende nøgleblokering.
 
-Scriptcommit `a669e8c9734f3030e0324e9990d3b3f35a7fd237` og den åbne syntetiske validering er bevaret i [VALIDERING.md](VALIDERING.md). Den aktuelle fremgangsmåde findes i [KONTROL.md](KONTROL.md).
+Kun afledte felter i `boot.bin`, `tmd.bin` og `h3.bin` må ændres ud over apploaderen. BI2, DOL, ticket, FST, certifikat, DiscID og region skal forblive byteidentiske. DATAoffset `0xf800000`, nøgleindeks `0` og IOS 53 skal bevares. Referenceapploader og referenceBI2 må ikke begge udskiftes i samme test.
+
+Stigende `Sekunder` fjerner kun apploaderafhængigheden og gør egen BI2 til næste isolerede spor. Ingen tekst kræver genoprettelse af common keytesten før en ny kontrol, så ændringerne ikke stables. Den faktiske cIOSopførsel er stadig ikke målt. Den præcise kommando og valideringsgrænserne findes i [KONTROL.md](KONTROL.md), og de åbne testresultater findes i [VALIDERING.md](VALIDERING.md).
 
 ## Separat HOMEspor
 

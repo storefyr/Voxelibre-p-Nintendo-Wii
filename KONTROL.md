@@ -1,29 +1,85 @@
-# Aktuel status efter common keygennembrud
+# Selvstændig vejledning til kontrol med egen apploader
 
-## Observeret destinationsresultat
+## Formål og kendt udgangspunkt
 
-TMDtesten beholdte den kommercielle referenceapploader, den kommercielle referenceBI2, den egne DOL og den oprindelige ticket, men ændrede TMDsystemversion fra IOS 21 til IOS 53. Resultatet var `Sort skærm igen, frosset Wii`.
+Common keytesten startede fra USBLoader GXs spiloversigt med stigende sekundtæller. Den faktiske testfil har SHA256 `392c603b0f817ce5345e36c5e52979c5f471fce0bfd3cf2d8054f83b4d44621a`. Den foregående TMDtest har SHA256 `685c1ab1efa2ac7597eb02869f7b3fd57f3ebc1e9df5112ab99490c7d2628dd1`. Common keysikkerhedskopien ligger i `wbfs/kontrol-backup-2RJi65`.
 
-Common keytesten byggede videre på netop denne TMDtest. Kun `common_key_index` blev ændret fra `151` til `0` samt WITs to afledte maskebyte. De eneste tilladte ændringer var `0x1f1: 0x97 → 0x00`, `0x24c: 0x62 → 0x35` og `0x24d: 0x04 → 0x00` i `ticket.bin`.
+Næste kontrol udskifter kun den kommercielle referenceapploader med den egne apploader. ReferenceBI2, IOS 53, `common_key_index = 0`, egen DOL, ticket og øvrige kontrollerede metadata bevares. Testen undersøger, om den tidligere apploaderfejl forsvinder, når nøgleblokeringen er fjernet. Det er ikke en gentagelse af den gamle apploadertest, fordi IOS og nøgleindeks nu er ændret.
 
-Den nonstokastiske instans rapporterede efterfølgende `ekunder` stiger. Meldingen fortolkes som `Sekunder` stiger. WBFSstart fra USBLoader GXs spiloversigt virkede dermed for kombinationen af nøgleindeks `0`, IOS 53, referenceapploader, referenceBI2 og egen DOL. Den foregående TMDtest med nøgleindeks `151` fejlede, så nøgleindeksændringen er den observerede forskel i dette A/Bforløb.
+## Forudsætninger
 
-Resultatet er ikke en fuldt uafhængig åben startkæde, fordi den kommercielle referenceapploader og referenceBI2 stadig indgår. Den installerede cIOSopførsel er heller ikke målt.
+- USBlagerpinden er monteret på computeren.
+- `wbfs/konceptbevis [KBPP01].wbfs` er stadig den vellykkede common keytest med SHA256 `392c603b0f817ce5345e36c5e52979c5f471fce0bfd3cf2d8054f83b4d44621a` og størrelsen 6.291.456 byte.
+- Den aktuelle fil må ikke genoprettes, overskrives eller erstattes før den nye test.
+- Den oprindelige basisfil med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765` findes stadig i en sikkerhedskopi under `wbfs/kontrol-backup-*`.
+- Common keysikkerhedskopien `wbfs/kontrol-backup-2RJi65` og alle ældre sikkerhedskopier bevares uændret.
+- Common keyscriptet og de ældre scripts til apploader, BI2 og TMD skal ikke køres igen.
+- Ingen WADinstallation, cIOSændring, NANDændring, formatering, ændring af loaderens indstillinger eller brug af en separat USBlagerpind.
 
-## Bevar den vellykkede tilstand
+Scriptet kontrollerer destinationens størrelse og SHA256 før WIT hentes. Hvis en forudsætning ikke er opfyldt, stopper det uden destinationsændring. Hele den sidste meddelelse skal rapporteres. Et stop må ikke omgås med ældre scripts eller valgfri syntetiske kontrolsummer.
 
-- `wbfs/konceptbevis [KBPP01].wbfs` skal forblive common keytesten. Den må ikke genoprettes, overskrives eller erstattes med en ældre test.
-- Common keytestens faktiske SHA256 og stien til `Mappe med sikkerhedskopi` er endnu ikke rapporteret. Begge værdier skal aflæses fra scriptets uddata og rapporteres før en ny test.
-- Den præcise sidste skærmlinje skal også rapporteres. Den registrerede observation er, at sekundtælleren steg.
-- De ældre scripts til apploader, BI2, TMD og common key skal ikke køres igen.
-- Der skal ikke trykkes på HOME. HOMEfejlen fra den løse DOL holdes adskilt fra WBFSstarterne.
+## Kør forberedelsen som én kommando
 
-Ingen kommerciel donorfil eller genereret WBFStestfil skal versionsstyres. Donorens filnavn, spiltitel og DiscID skal ikke vises.
+Når USBlagerpindens rod er monteret som `/run/media/cric/WII`, køres:
 
-## Næste arbejdsgang
+```bash
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/fe95b8f890e0a3da5a9953506114f97697014807/scripts/klargor_egen_apploader_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+```
 
-1. Identificér den vellykkede common keytest med dens faktiske SHA256 og sikkerhedskopisti.
-2. Fastlås derefter en ny kontrol, som udskifter kun én kommerciel referencekomponent med den egne version.
-3. Referenceapploader og referenceBI2 må ikke begge udskiftes i samme test. Nøgleindeks `0`, IOS 53, egen DOL og øvrige kontrollerede metadata skal bevares.
+Hvis monteringsstien er en anden, erstattes kun det sidste argument med den faktiske rodsti. Rodstien skal indeholde mappen `wbfs`. Der må ikke tilføjes valgfri kontrolsummer ved destinationskørslen.
 
-Ingen ny destinationskommando er udstedt endnu. Den vellykkede fil skal først identificeres entydigt, så en fejl ikke kan forveksles med en fejl i den nye isolerede ændring. Den fulde testhistorik findes i [VALIDERING.md](VALIDERING.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
+## Hvad scriptet automatiserer
+
+1. Kræver destinationsstørrelsen 6.291.456 byte og den præcise common keykontrolsum før andre handlinger.
+2. Finder den oprindelige basisfil med den fastlåste kontrolsum uden at kontrolsummere store fremmede filer.
+3. Henter og kontrollerer den fastlåste WITversion.
+4. Kontrollerer referenceapploader, referenceBI2, egen DOL, ticket med nøgleindeks `0`, IOS 53, title IDer og DATAoffset.
+5. Udskifter kun `sys/apploader.img` med den egne version med SHA256 `85cfe6cc33dbab76baa3164efa14c125a820c6f4de5332fd1a5f5cd6cba4dea4`.
+6. Bygger med WIT, verificerer og pakker testfilen ud til en ny kontrol.
+7. Tillader kun apploaderændringen samt afledte felter i `boot.bin`, `tmd.bin` og `h3.bin`. BI2, DOL, ticket, FST, certifikat, DiscID og region skal være byteidentiske med common keytesten.
+8. Kræver fortsat DATAoffset `0xf800000`, nøgleindeks `0`, IOS 53 og teststørrelsen 6.291.456 byte.
+9. Opretter en entydig sikkerhedskopi med kontrolsummer og `gendan.sh`, placerer testfilen som `wbfs/konceptbevis [KBPP01].wbfs` og kontrollerer den endelige kontrolsum.
+
+Donorens filnavn, spiltitel og DiscID vises ikke. Den lokale testfil og donorindholdet versionsstyres ikke.
+
+## Start kontrollen på Wii
+
+1. Notér `Egen apploadertestens SHA256` og `Mappe med sikkerhedskopi` fra scriptets uddata.
+2. Afmonter USBlagerpinden sikkert fra computeren.
+3. Sæt den i Nintendo Wii.
+4. Start USBLoader GX, og åbn **spiloversigten med WBFSfiler**.
+5. Vælg `konceptbevis [KBPP01].wbfs`, og tryk på START. Åbn ikke Homebrew Launcher.
+6. Tryk ikke på HOME. Notér den sidste synlige linje, og om `Sekunder` stiger.
+
+Rapportér den sidste synlige linje, om `Sekunder` stiger, testens SHA256 og sikkerhedskopistien. Hvis skærmen forbliver sort og Wii fryser, kan maskinen slukkes ved at holde tænd/slukknappen inde.
+
+## Tolkning af resultatet
+
+| Observeret resultat | Teknisk betydning og næste spor |
+| --- | --- |
+| `Sekunder` stiger | Den egne apploader fungerer med referenceBI2, IOS 53 og nøgleindeks `0`. Kun apploaderafhængigheden er fjernet. Næste isolerede spor er den egne BI2. |
+| Ingen tekst eller sort skærm | Den egne apploader er ikke tilstrækkelig i denne kombination. Common keytesten skal genoprettes før en ny kontrol, så ændringerne ikke stables. |
+| Stop ved `TRIN 2: WPAD VENTER` | Fejlen peger på `WPAD_Init()` i discmiljøet. |
+| `TRIN 2: WPAD OK` vises, men `Sekunder` står stille | Fejlen peger på den efterfølgende løkke i discmiljøet. |
+
+ReferenceBI2 indgår stadig. Selv et vellykket resultat er derfor ikke en fuldt uafhængig åben startkæde.
+
+## Valideringsgrænse
+
+Scriptcommit `fe95b8f890e0a3da5a9953506114f97697014807` er kontrolleret byteidentisk gennem rawURLen. Rawscriptet gennemførte en frisk åben syntetisk test og genoprettelse med almindelig WIThentning, syntetiske ekstra argumenter og ingen testdublet.
+
+Den syntetiske common keybasis havde SHA256 `83ae5335f8b2fe40632710da10f5135babdae3aaf68f995ab675a5baad5ca243`, og testen med egen apploader gav SHA256 `88fc62c6e7b8544f71bf3f6341a0a9d3938bceb9f3da9e8e24cde94fdf357981`. Begge værdier er udelukkende syntetiske. En yderligere syntetisk placeringsvariant gav samme slutsum og kontrollerede ændringer i `boot.bin` ved `0x422` og `0x426`.
+
+Gentagelsesstop, forkert reference, manglende original, forkert størrelse, ændret destination, ændret testkopi og to genoprettelser bestod. `bash -n`, begge Pythonblokke, artefakternes SHA256SUMS og sprogkontroller bestod. Shellcheck er ikke installeret og blev ikke kørt.
+
+Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under den lokale validering. Den kommercielle apploadertest afventer destinationsprøve på Wii. Dens faktiske SHA256 skal aflæses fra scriptets uddata og må ikke erstattes af den syntetiske værdi. Den fulde validering findes i [VALIDERING.md](VALIDERING.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
+
+## Genopret den vellykkede common keytest
+
+Genoprettelse er ikke en del af den næste destinationsprøve og skal ikke køres før testen. Den præcise kommando står i scriptets uddata og har denne form, hvor `XXXXXX` erstattes af den nye sikkerhedskopimappes suffiks:
+
+```bash
+bash "/run/media/cric/WII/wbfs/kontrol-backup-XXXXXX/gendan.sh"
+```
+
+Genoprettelsen returnerer til common keytesten med SHA256 `392c603b0f817ce5345e36c5e52979c5f471fce0bfd3cf2d8054f83b4d44621a`. Den afprøvede fil bevares som `egen-apploader-test [KBPP01].wbfs`. Ændrede destinationer og testkopier overskrives ikke, og gentagen genoprettelse er kontrolleret. Common keysikkerhedskopien `wbfs/kontrol-backup-2RJi65` og ældre sikkerhedskopier bevares uændret.
