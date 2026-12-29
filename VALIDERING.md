@@ -48,13 +48,13 @@ Den direkte USAkonvertering og PALkonverteringen er også sammenlignet. Den enes
 
 ```text
 7167a28d8936b344215c51d620793dfd119d55bb1ed497211be86210f204261e  konceptbevis.dol
-0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765  konceptbevis [KBPP01].wbfs
+aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3  konceptbevis [KBPP01].wbfs
 ff3c749f9c9a6117998b956eca36baa18b335c7745903f0e5fb5771a2b1c00d7  kontrol [KBCP01].wbfs
 5e961d8255cd4bedaed0f31ab01f5162121a05d9fe55e9abe4b0a42711a97ca4  original [TMPLTP].wbfs
 bc1e28520c1e51b40cb4fe6791b181b945b86d1c3d673210276926b8245c1374  direkte-pal [TMPLTP].wbfs
 ```
 
-Alle WBFSfiler fylder 6 MiB som enkeltfiler og skal ikke opdeles ved FAT32. De tidligere artefakter var reproducerbare ved gentagen bygning. Den nye videokontrol er bygget én gang, mens alle tre kontrolartefakter er byteidentiske med de tidligere validerede versioner. Alle fire automatiske WBFS USBkopier i den tidligere bygning var byteidentiske med artefakterne.
+Alle WBFSfiler fylder 6 MiB som enkeltfiler og skal ikke opdeles ved FAT32. De tidligere artefakter var reproducerbare ved gentagen bygning. Den aktuelle konceptartefakt er standardkandidaten med IOS 53 og nøgleindeks `0`, som er valideret separat nedenfor. Alle tre kontrolartefakter er byteidentiske med de tidligere validerede versioner. Alle fire automatiske WBFS USBkopier i den tidligere bygning var byteidentiske med artefakterne.
 
 ## Isoleret video- og WPADvariant
 
@@ -321,7 +321,7 @@ Destinationens størrelse og præcise kontrolsum kontrolleres før WIT hentes. D
 
 Følgende åbne kontroller er bestået:
 
-- Den syntetiske apploaderbasis med SHA256 `88fc62c6e7b8544f71bf3f6341a0a9d3938bceb9f3da9e8e24cde94fdf357981` og syntetisk referenceBI2 gav BI2testen SHA256 `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3`. Begge værdier er udelukkende syntetiske og ikke den nonstokastiske instans’ kommercielle testværdier.
+- Den syntetiske apploaderbasis med SHA256 `88fc62c6e7b8544f71bf3f6341a0a9d3938bceb9f3da9e8e24cde94fdf357981` og syntetisk referenceBI2 gav BI2testen SHA256 `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3`. Begge udgangsværdier var syntetiske på daværende tidspunkt. Den senere åbne standardbygning gav samme slutsum, fordi begge forløb ender med de samme egne komponenter og metadata, som dokumenteret nedenfor.
 - Testen ændrede `tmd.bin` ved `0x19a..0x19b`, `0x1f4..0x1fe` og `0x200..0x207` samt `h3.bin` ved `0x0..0x4` og `0x6..0x13`. `boot.bin` var uændret. Alle ændringer lå inden for de udtrykkeligt tilladte afledte felter.
 - Apploader, DOL, ticket, FST, certifikat, DiscID og region var byteidentiske med apploaderbasis. DATAoffset forblev `0xf800000`, nøgleindeks `0` og TMDsystemversion IOS 53. Testfilens størrelse forblev 6.291.456 byte.
 - Gentagen kørsel stoppede på den ændrede destinationskontrolsum uden ny sikkerhedskopi. Forkert referenceBI2, manglende original og allerede egen BI2 stoppede uden destinationsændring. En destinationsfil på 6.291.457 byte stoppede før kontrolsumberegning.
@@ -329,4 +329,47 @@ Følgende åbne kontroller er bestået:
 - Forventede Pythonfejl vises som korte danske meddelelser, som begynder med `Stop:`, uden Pythontraceback. `bash -n`, begge indlejrede Pythonblokke, artefakternes SHA256SUMS, `git diff --check` samt sprogkontrol, stedordskontrol og terminologkontrol bestod. Shellcheck er ikke installeret og blev ikke kørt.
 - RawURLen var byteidentisk med scriptfilen. Rawscriptet gennemførte en frisk åben syntetisk test og genoprettelse med almindelig WIThentning, syntetiske ekstra argumenter og ingen testdublet. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under den lokale validering.
 
-Den kommercielle test med egen BI2 afventer destinationsprøve på Wii. Dens faktiske SHA256 kendes først fra scriptets uddata og må ikke erstattes af den syntetiske værdi `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3`. Et vellykket resultat fjerner begge kommercielle referencekomponenter, men skal registreres, før standardbygningen og det videre arbejde med Voxelibre planlægges. Ingen kommerciel fil eller genereret WBFStestfil er versionsstyret. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
+Den nonstokastiske instans rapporterede efterfølgende **Stigende sekunder** fra USBLoader GXs spiloversigt. Den egne apploader og den egne BI2 virkede dermed sammen med den egne DOL, IOS 53 og nøgleindeks `0`. Begge kommercielle referencekomponenter er fjernet for netop denne kombination. Destinationsmeldingen oplyste ikke testfilens faktiske SHA256, sikkerhedskopistien eller den præcise sidste skærmlinje. De værdier registreres ikke som gættede oplysninger. Ingen kommerciel donorfil er versionsstyret. Den skrivebeskyttede aflæsning og standardgengivelsen er beskrevet nedenfor og i [KONTROL.md](KONTROL.md).
+
+## Standardgengivelse efter vellykket egen BI2start
+
+Scriptkontrollen af de isolerede tests viser, at ticket og TMD stammer fra den åbne original. Referenceapploaderen og referenceBI2 var de eneste kommercielle komponenter i den vellykkede kæde. Standardbygningen er derfor opdateret til at:
+
+1. Bygge den tidligere åbne konceptfil som IOS 21basis med nøgleindeks `151`.
+2. Ændre TMDsystemversion til IOS 53 og komponere med WIT.
+3. Ændre `common_key_index` til `0` med WIT og komponere standardkandidaten.
+4. Verificere, pakke ud og sammenligne alle filer med IOS 21basis.
+
+`scripts/valider_artefakter.py` kontrollerer nu også BI2 mod kilden, IOS, nøgleindeks og konsistente title IDer. For standardkonceptet tillades kun:
+
+- `ticket.bin`: præcist `0x1f1`, `0x24c` og `0x24d` med de dokumenterede værdier og uændret title key.
+- `tmd.bin`: IOSbyten `0x18b` samt de tidligere dokumenterede afledte felter. Signaturfeltet skal være uændret.
+- `sys/boot.bin`: kun placeringsfelterne `0x420..0x42f`, hvis WIT ændrer dem.
+- `h3.bin`: kun kontrolsumområdet `0x00..0x13`, hvis WIT ændrer det.
+
+Alle andre filer skal være byteidentiske. DATAoffset skal fortsat være `0xf800000`.
+
+### Faktisk åben bygning
+
+Den fulde kommando `./scripts/byg_konceptbevis.sh` stoppede før artefaktændring, fordi den første pakke fra `pkg.devkitpro.org` gav HTTP 403. For at validere artefaktændringen uden at omgå afvisningen blev den uændrede versionsstyrede DOL brugt sammen med de officielle WITskabeloner og HackMiiISOen. To uafhængige artefaktbygninger uden kompilering blev kørt med den fastlåste WITversion og kontrollerede SHA256værdier.
+
+Følgende kontroller bestod for begge bygninger:
+
+- IOS 21basis var byteidentisk med den tidligere versionsstyrede konceptfil med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`.
+- Standardkandidaten var byteidentisk mellem bygningerne og med den separate metadatabygning.
+- `kontrol [KBCP01].wbfs`, `original [TMPLTP].wbfs` og `direkte-pal [TMPLTP].wbfs` var byteidentiske med de tidligere artefakter.
+- WITverifikation og efterfølgende udpakning bestod for alle fire WBFSfiler.
+- DOL, apploader og BI2 var byteidentiske med kilderne.
+- IOS 53, nøgleindeks `0`, konsistente title IDer og DATAoffset `0xf800000` bestod.
+- Den faktiske forskel fra IOS 21basis var kun `ticket.bin` ved `0x1f1`, `0x24c..0x24d` og `tmd.bin` ved `0x18b`, `0x19a..0x19b`. `boot.bin` og `h3.bin` var uændrede.
+- Standardkandidatens størrelse var 6.291.456 byte og SHA256 `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3`.
+
+Samme slutsum som i den tidligere syntetiske BI2test er dermed reproduceret direkte fra den versionsstyrede åbne basis. Det forklarer den fælles værdi, men erstatter ikke aflæsningen af den faktiske destinationsfil.
+
+Fire negative kontroller bestod: ændret egen BI2, ændret ticket title key, ændret TMDsignatur og forkert forventet IOS blev alle afvist. `bash -n`, Pythonsyntakskontrol, artefakternes SHA256SUMS og `git diff --check` bestod. Shellcheck er ikke installeret og blev ikke kørt.
+
+### Skrivebeskyttet destinationsaflæsning
+
+`scripts/aflaes_egen_bi2_resultat_usb.sh` kræver filstørrelsen 6.291.456 byte før hashing, sammenligner den aktuelle konceptfil med standardkandidaten og viser BI2sikkerhedskopiernes basis- og testkontrolsummer. Scriptet ændrer ingen filer og kontrolsummerer ingen store fremmede WBFSfiler.
+
+Lokale kontroller bestod for en matchende kandidat, en afvigende fil og en fil på 6.291.457 byte. Den forkerte størrelse stoppede før kontrolsumberegning. Destinationsaflæsningen afventer kørsel mod den monterede USBlagerpind. Først derefter kan den faktiske testsum, sikkerhedskopisti og byteidentitet med standardkandidaten registreres.

@@ -170,6 +170,61 @@ build_wbfs() {
 		--titel "$title"
 }
 
+build_standard_concept_wbfs() {
+	local source=$1
+	local output=$2
+	local extraction=$3
+	local basis=$4
+	local basis_extraction=$5
+	local ios53="$BUILD_DIR/konceptbevis-ios53.wbfs"
+	local compose_ios53="$BUILD_DIR/compose-ios53"
+	local compose_key="$BUILD_DIR/compose-key"
+
+	build_wbfs "$source" "$basis" KBPP01 konceptbevis "$basis_extraction"
+	mkdir -p "$compose_ios53"
+	cp -a "$basis_extraction/." "$compose_ios53/"
+	rm -f -- "$compose_ios53/setup.bat" "$compose_ios53/setup.sh" "$compose_ios53/setup.txt"
+	python3 - "$compose_ios53/tmd.bin" "$compose_ios53/ticket.bin" <<'PY'
+from pathlib import Path
+import struct
+import sys
+
+tmd_path = Path(sys.argv[1])
+ticket_path = Path(sys.argv[2])
+tmd = bytearray(tmd_path.read_bytes())
+ticket = ticket_path.read_bytes()
+if struct.unpack_from(">I", tmd, 0)[0] != 0x10001:
+    raise ValueError("Uventet TMDsignaturtype")
+if tmd[0x184:0x18C] != struct.pack(">II", 1, 21):
+    raise ValueError("Basisfilen har ikke TMDsystemversion IOS 21")
+if len(ticket) < 0x24E or ticket[0x1F1] != 151:
+    raise ValueError("Basisfilen har ikke common_key_index 151")
+struct.pack_into(">II", tmd, 0x184, 1, 53)
+tmd_path.write_bytes(tmd)
+PY
+	"$WIT" copy --overwrite "$compose_ios53" "$ios53"
+	"$WIT" verify "$ios53"
+	mkdir -p "$compose_key"
+	"$WIT" extract --overwrite "$ios53" "$compose_key"
+	rm -f -- "$compose_key/setup.bat" "$compose_key/setup.sh" "$compose_key/setup.txt"
+	"$WIT" copy --overwrite --common-key 0 "$compose_key" "$output"
+	"$WIT" verify "$output"
+	mkdir -p "$extraction"
+	"$WIT" extract --overwrite "$output" "$extraction"
+	python3 "$ROOT_DIR/scripts/valider_artefakter.py" \
+		--dol "$source/sys/main.dol" \
+		--wbfs "$output" \
+		--udpakning "$extraction" \
+		--skabelon "$source" \
+		--basis-udpakning "$basis_extraction" \
+		--id KBPP01 \
+		--titel konceptbevis \
+		--region EUROPE \
+		--ios 53 \
+		--common-key 0
+	"$WIT" dump -lll "$output" | grep -E 'DATA 0[[:space:]]+f800000[[:space:]]' >/dev/null
+}
+
 build_original_wbfs() {
 	local source=$1
 	local output=$2
@@ -233,8 +288,8 @@ cp -a "$BUILD_DIR/skabelon/composing-template" "$BUILD_DIR/kontrol-fst"
 cp -a "$BUILD_DIR/skabelon/composing-template" "$BUILD_DIR/original-fst"
 cp "$ROOT_DIR/program/konceptbevis.dol" "$BUILD_DIR/fst/sys/main.dol"
 
-build_wbfs "$BUILD_DIR/fst" "$BUILD_DIR/konceptbevis.wbfs" \
-	KBPP01 konceptbevis "$BUILD_DIR/udpakning"
+build_standard_concept_wbfs "$BUILD_DIR/fst" "$BUILD_DIR/konceptbevis.wbfs" \
+	"$BUILD_DIR/udpakning" "$BUILD_DIR/konceptbevis-ios21.wbfs" "$BUILD_DIR/ios21-udpakning"
 build_wbfs "$BUILD_DIR/kontrol-fst" "$BUILD_DIR/kontrol.wbfs" \
 	KBCP01 kontrol "$BUILD_DIR/kontrol-udpakning"
 build_original_wbfs "$BUILD_DIR/original-fst" "$BUILD_DIR/original.wbfs" \

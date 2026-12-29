@@ -8,11 +8,11 @@ Det endelige sigte er stadig `Voxelibre.wbfs`, men Voxelibre bygges først vider
 
 ## Status
 
-De tidlige udgaver af `konceptbevis [KBPP01].wbfs` kunne vælges i USBLoader GX, men START gav sort skærm og frysning. USBkopiens SHA256 matchede artefakten. Den seneste test med egen apploader meldtes derimod med **Stigende** `Sekunder`, som dokumenteret nedenfor.
+De tidlige udgaver af `konceptbevis [KBPP01].wbfs` kunne vælges i USBLoader GX, men START gav sort skærm og frysning. USBkopiens SHA256 matchede artefakten. Den seneste test med både egen apploader og egen BI2 meldtes derimod med **Stigende sekunder**, som dokumenteret nedenfor.
 
 Den løse `/konceptbevis/boot.dol` på 315.008 byte virkede gennem USBLoader GX’ Homebrew Launcher med tekst og sekunderæller. Det dokumenterer DOLfilen og PALvideoinitialiseringen, men ikke WBFSstarten. Efter HOME opstod sort skærm med en bred rød kant uden tekst og frysning. Årsagen til HOMEfejlen er ikke fastlagt.
 
-Den præcise nye DOL på 315.072 byte med SHA256 `7167a28d8936b344215c51d620793dfd119d55bb1ed497211be86210f204261e` startede først gennem Homebrew Launcher og meldtes med `Sekunder stiger.` Common keytesten og den efterfølgende apploadertest har senere vist tælleløkken i discmiljøet. Den seneste test bruger egen apploader og stadig kommerciel referenceBI2 med nøgleindeks `0` og IOS 53.
+Den præcise nye DOL på 315.072 byte med SHA256 `7167a28d8936b344215c51d620793dfd119d55bb1ed497211be86210f204261e` startede først gennem Homebrew Launcher og meldtes med `Sekunder stiger.` Common keytesten, apploadertesten og den efterfølgende BI2test har senere vist tælleløkken i discmiljøet. Den seneste test bruger både egen apploader og egen BI2 med nøgleindeks `0` og IOS 53.
 
 Også `kontrol [KBCP01].wbfs` med skabelonens originale `main.dol` gav sort skærm og frysning fra spiloversigten. Den efterfølgende `original [TMPLTP].wbfs` gav samme resultat.
 
@@ -38,21 +38,19 @@ Common keytesten byggede videre på TMDtesten og ændrede kun `common_key_index`
 
 Scriptcommit `fe95b8f890e0a3da5a9953506114f97697014807` udskiftede kun common keytestens referenceapploader med den egne version. Den faktiske apploadertest har SHA256 `741c32fce31e824d91f73f0165a71e2f92af834ace2a8ca04d2dd0fe455e376e`, og sikkerhedskopien ligger i `wbfs/kontrol-backup-vVFGAo`. Den rapporterede **Stigende** `Sekunder` viser, at den egne apploader virkede med referenceBI2, IOS 53 og nøgleindeks `0`.
 
-## Næste kontrol med egen BI2
+## Gennemført kontrol med egen BI2
 
-Næste test udskifter kun referenceBI2 med den egne version og bevarer den vellykkede egne apploader, IOS 53, nøgleindeks `0`, DOL, ticket og øvrige kontrollerede metadata. Når USBlagerpinden er monteret som `/run/media/cric/WII`, køres:
+Scriptcommit `73ea96873d95a404fa60261c66436e8f1e2f8eb3` udskiftede kun apploadertestens referenceBI2 med den egne version og bevarede den egne apploader, IOS 53, nøgleindeks `0`, DOL, ticket og øvrige kontrollerede metadata. Den nonstokastiske instans rapporterede efterfølgende **Stigende sekunder** fra spiloversigten. Den egne apploader og den egne BI2 fungerer dermed sammen i discmiljøet for netop denne kombination.
 
-```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/73ea96873d95a404fa60261c66436e8f1e2f8eb3/scripts/klargor_egen_bi2_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
-```
+Destinationsmeldingen oplyste ikke testfilens faktiske SHA256, sikkerhedskopistien eller den præcise sidste skærmlinje. De værdier skal aflæses, før byteidentitet kan registreres. Den vellykkede fil skal bevares, og de gamle testscripts skal ikke køres igen.
 
-Destinationsfilen skal stadig have apploaderkontrolsummen `741c32fce31e824d91f73f0165a71e2f92af834ace2a8ca04d2dd0fe455e376e`. Den må ikke genoprettes eller erstattes, og apploaderscriptet, common keyscriptet eller ældre tests skal ikke køres igen. Der må ikke tilføjes syntetiske kontrolsummer.
+## Standardbygning uden kommercielle referencefiler
 
-Efter sikker afmontering startes `konceptbevis [KBPP01].wbfs` fra USBLoader GXs **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Tryk på START og undlad HOME. Rapportér den sidste synlige linje, om `Sekunder` stiger, `Egen BI2testens SHA256` og sikkerhedskopistien.
+Scriptkontrollen viser, at ticket og TMD stammer fra den åbne original. Standardbygningen genskaber derfor den vellykkede konfiguration ved at ændre IOS 21 til IOS 53 og `common_key_index` fra `151` til `0`. Den egne DOL, apploader, BI2, FST, certifikat, DiscID og region bevares.
 
-Stigende `Sekunder` viser, at den egne apploader og den egne BI2 fungerer med IOS 53 og nøgleindeks `0`. Begge kommercielle referencekomponenter er dermed fjernet. Resultatet skal registreres, før standardbygningen og det videre Voxelibrearbejde planlægges. Ingen tekst betyder, at apploadertesten skal genoprettes før en ny isoleret kontrol.
+Den nye standardkandidat har SHA256 `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3`. Den afviger kun fra den tidligere åbne basis ved seks byte i `ticket.bin` og `tmd.bin`. Samme slutsum fremkom i den tidligere syntetiske validering, fordi slutindholdet er det samme. Den faktiske destinationsfil skal stadig aflæses, før byteidentitet med destinationsprøven kan hævdes.
 
-Scriptcommit `73ea96873d95a404fa60261c66436e8f1e2f8eb3` er valideret med åbne syntetiske filer, negative stop og genoprettelse. Den syntetiske testsum `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3` er ikke den kommercielle testfils kontrolsum. Standardkommandoen er ikke kørt mod en kommerciel fil under den lokale validering. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
+Det skrivebeskyttede script `scripts/aflaes_egen_bi2_resultat_usb.sh` sammenligner USBfilen med standardkandidaten og viser BI2sikkerhedskopiens metadata uden at ændre noget. Vejledningen findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
 
 ## Bygning
 
@@ -62,7 +60,7 @@ Krav er Linux x86_64 samt `curl`, `tar`, `zstd`, `python3`, `make` og `sha256sum
 ./scripts/byg_konceptbevis.sh
 ```
 
-Byggescriptet henter fastlåste værktøjer ved første kørsel, kontrollerer alle hentede filer med SHA256, bygger alle fire WBFSfiler og validerer resultaterne. Værktøjer og mellemfiler lægges under `.bygning/`.
+Byggescriptet henter fastlåste værktøjer ved første kørsel, kontrollerer alle hentede filer med SHA256, bygger alle fire WBFSfiler og validerer resultaterne. Konceptfilen bygges først som den åbne IOS 21basis og derefter med IOS 53 og nøgleindeks `0`. Validatoren kræver, at DOL, apploader, BI2, FST, certifikat, DiscID og region bevares, og at kun de dokumenterede metadatafelter ændres. Værktøjer og mellemfiler lægges under `.bygning/`.
 
 Resultater:
 
@@ -73,7 +71,7 @@ Resultater:
 - `artefakter/direkte-pal [TMPLTP].wbfs`
 - `artefakter/SHA256SUMS`
 
-Artefakterne er også versionsstyrede, så færdige WBFSfiler kan hentes uden en lokal bygning.
+Artefakterne er også versionsstyrede, så færdige WBFSfiler kan hentes uden en lokal bygning. Den aktuelle standardkandidat er valideret med to artefaktbygninger uden kompilering. En fuld bygning inklusive kompilering stoppede ved HTTP 403 fra værten for devkitPro og er ikke dokumenteret som bestået for denne ændring.
 
 ## Automatisk USBkopiering
 
@@ -92,11 +90,11 @@ wbfs/original [TMPLTP].wbfs
 wbfs/direkte-pal [TMPLTP].wbfs
 ```
 
-En eksisterende og afvigende destinationsfil overskrives ikke. Kopierne sammenlignes bagefter med de validerede artefakter. Til den aktuelle enkeltvariable test bruges i stedet kommandoen ovenfor, som kun udskifter konceptfilen efter en kontrolleret sikkerhedskopi.
+En eksisterende og afvigende destinationsfil overskrives ikke. Kopierne sammenlignes bagefter med de validerede artefakter. Den vellykkede BI2testfil skal først aflæses med det skrivebeskyttede script i [KONTROL.md](KONTROL.md), så en afvigende destinationsfil ikke erstattes utilsigtet.
 
-## Senere succeskriterium for konceptbeviset
+## Succeskriterium for det fulde konceptbevis
 
-Når discstarten er isoleret, skal konceptbeviset vise:
+Discstarten og tælleløkken er nu observeret. Det fulde konceptbevis skal vise:
 
 ```text
 KONCEPTBEVIS.WBFS
@@ -117,6 +115,7 @@ Tælleren `Sekunder` skal stige omtrent én gang i sekundet. Programmet vælger 
 5. WIT ændrer ID, titel og region for de to første WBFSfiler. Den FSTgenskabte original dannes uden disse udtrykkelige ændringer, men WIT ændrer alligevel partitionsplacering og region under kompositionen.
 6. `direkte-pal [TMPLTP].wbfs` dannes direkte fra HackMiis ISO med kun `--region EUROPE`; den gennemgår ikke FSTgenskabelse.
 7. WIT skriver WBFSfilerne, verificerer partitionskontrolsummer og pakker filerne ud igen.
-8. `scripts/valider_artefakter.py` kontrollerer DOLafsnit, startpunkter, diskmetadata, byteidentitet efter udpakning og den direkte PALvariants referencefiler.
+8. Standardkonceptet ændrer derefter TMDsystemversion fra IOS 21 til IOS 53 og `common_key_index` fra `151` til `0` gennem to kontrollerede WITkompositioner.
+9. `scripts/valider_artefakter.py` kontrollerer DOLafsnit, startpunkter, diskmetadata, IOS, nøgleindeks, title IDer, byteidentitet efter udpakning og den direkte PALvariants referencefiler. For standardkonceptet sammenlignes også alle udpakkede filer med IOS 21basis.
 
 Kilder og licenser for den medfølgende apploader og HackMii ISO er beskrevet i [tredjepart/KILDE.md](tredjepart/KILDE.md).
