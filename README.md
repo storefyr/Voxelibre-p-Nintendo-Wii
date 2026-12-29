@@ -8,11 +8,11 @@ Det endelige sigte er stadig `Voxelibre.wbfs`, men Voxelibre bygges først vider
 
 ## Status
 
-`konceptbevis [KBPP01].wbfs` kunne vælges i USBLoader GX, men START gav sort skærm og frysning. USBkopiens SHA256 matchede artefakten.
+De tidlige udgaver af `konceptbevis [KBPP01].wbfs` kunne vælges i USBLoader GX, men START gav sort skærm og frysning. USBkopiens SHA256 matchede artefakten. Den seneste common keytest med nøgleindeks `0` meldtes derimod med stigende sekundtæller, som dokumenteret nedenfor.
 
 Den løse `/konceptbevis/boot.dol` på 315.008 byte virkede gennem USBLoader GX’ Homebrew Launcher med tekst og sekunderæller. Det dokumenterer DOLfilen og PALvideoinitialiseringen, men ikke WBFSstarten. Efter HOME opstod sort skærm med en bred rød kant uden tekst og frysning. Årsagen til HOMEfejlen er ikke fastlagt.
 
-Den præcise nye DOL på 315.072 byte med SHA256 `7167a28d8936b344215c51d620793dfd119d55bb1ed497211be86210f204261e` er efterfølgende startet gennem Homebrew Launcher og meldtes med `Sekunder stiger.` Videoinitialiseringen, `WPAD_Init()` og tælleløkken virker dermed i miljøet i Homebrew Launcher. Det beviser ikke deres funktion i discmiljøet, men flytter hovedmistanken til led i discstartkæden før DOLens første synlige markør.
+Den præcise nye DOL på 315.072 byte med SHA256 `7167a28d8936b344215c51d620793dfd119d55bb1ed497211be86210f204261e` startede først gennem Homebrew Launcher og meldtes med `Sekunder stiger.` Den efterfølgende common keytest har senere vist tælleløkken i discmiljøet for en bestemt kombination med nøgleindeks `0`, IOS 53 og kommercielle referencekomponenter.
 
 Også `kontrol [KBCP01].wbfs` med skabelonens originale `main.dol` gav sort skærm og frysning fra spiloversigten. Den efterfølgende `original [TMPLTP].wbfs` gav samme resultat.
 
@@ -28,30 +28,15 @@ Den efterfølgende A/Btest udskiftede kun apploaderen med den kommercielle refer
 
 Den efterfølgende BI2test beholdt referenceapploaderen og udskiftede kun BI2 med den kommercielle referenceBI2. Resultatet var `Sort skærm igen, frosset Wii`. Heller ikke referenceparret for apploader og BI2 er derfor tilstrækkeligt, og denne test skal heller ikke gentages.
 
-## Næste kontrol af common_key_index
+## Gennemført common keykontrol
 
-TMDtesten beholdte referenceapploader, referenceBI2, egen DOL og den oprindelige ticket, men ændrede TMDsystemversion fra IOS 21 til IOS 53. Destinationsresultatet var `Sort skærm igen, frosset Wii`. TMDsystemversion IOS 53 er derfor ikke tilstrækkelig alene, og testen skal ikke gentages.
+TMDtesten beholdte referenceapploader, referenceBI2, egen DOL og den oprindelige ticket, men ændrede TMDsystemversion fra IOS 21 til IOS 53. Destinationsresultatet var `Sort skærm igen, frosset Wii`.
 
-Næste kontrol bygger videre på TMDtesten og ændrer kun `common_key_index` fra `151` til `0` samt WITs to afledte maskebyte. WIT viser `151` som ukendt (`?`), mens den kommercielle reference bruger `0`. d2x’ faste fællesnøgle forklarer kun partitionsdekrypteringen, ikke den underliggende ESkontrol af ticket og signering. Nøgleindekset er derfor det aktuelle isolerede spor, men rodårsagen er ikke bevist.
+Common keytesten byggede videre på TMDtesten og ændrede kun `common_key_index` fra `151` til `0` samt WITs to afledte maskebyte. De præcise ticketændringer var `0x1f1: 0x97 → 0x00`, `0x24c: 0x62 → 0x35` og `0x24d: 0x04 → 0x00`.
 
-Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes kontrollen med én kommando:
+Den nonstokastiske instans rapporterede `ekunder` stiger. Meldingen fortolkes som `Sekunder` stiger. Dermed virkede WBFSstart fra spiloversigten for netop kombinationen af nøgleindeks `0`, IOS 53, referenceapploader, referenceBI2 og egen DOL. Nøgleindekset er hovedsporet, men resultatet er ikke en fuldt uafhængig åben startkæde, fordi de to kommercielle referencekomponenter stadig indgår.
 
-```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/a669e8c9734f3030e0324e9990d3b3f35a7fd237/scripts/klargor_common_key_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
-```
-
-Destinationsfilen skal stadig være TMDtesten med referenceapploader, referenceBI2, IOS 53, egen DOL og original ticket med nøgleindeks `151`. Den må ikke genoprettes eller erstattes før common keytesten. Den oprindelige basisfil skal stadig findes i destinationen eller en sikkerhedskopi med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Scriptet stopper uden ændringer, hvis forudsætningerne ikke er opfyldt. De ældre tests skal ikke gentages for at omgå et stop.
-
-Scriptet tillader kun tre ticketændringer: `0x1f1: 0x97 → 0x00`, `0x24c: 0x62 → 0x35` og `0x24d: 0x04 → 0x00`. TMD, DOL, apploader, BI2, `boot.bin`, FST, certifikat, `h3.bin`, DiscID, region, title key, signaturfelter og DATAoffset kontrolleres uændrede. IOS skal stadig være `53`.
-
-Efter sikker afmontering skal testen startes fra USBLoader GXs **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Vælg `konceptbevis [KBPP01].wbfs`, tryk på START og undlad HOME.
-
-- Stigende `Sekunder` viser, at nøgleindeks `0` sammen med det beholdte IOS 53 og referencepar tillader discstart. Det er stadig ikke en fuldt uafhængig åben startkæde.
-- Ingen tekst betyder, at heller ikke nøgleindeksændringen er tilstrækkelig. Ticket og TMDsignering, cIOS samt DOLens discmiljø skal derefter undersøges ét isoleret spor ad gangen.
-- Stop ved `TRIN 2: WPAD VENTER` peger på `WPAD_Init()` i discmiljøet.
-- `TRIN 2: WPAD OK` med stillestående `Sekunder` peger på den efterfølgende løkke i discmiljøet.
-
-Scriptcommit `a669e8c9734f3030e0324e9990d3b3f35a7fd237` er valideret med åbne syntetiske filer, negative stop og gentagen genoprettelse. RawURLen er byteidentisk. Rawscriptet gennemførte en frisk åben common keytest og genoprettelse med almindelig WIThentning og syntetiske referencekontrolsummer som ekstra argumenter. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under valideringen. Den kommercielle common keytest afventer destinationsprøve; dens faktiske SHA256 skal aflæses fra scriptets uddata. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
+Den vellykkede `wbfs/konceptbevis [KBPP01].wbfs` skal bevares uden genoprettelse eller overskrivning. Dens faktiske SHA256, sikkerhedskopisti og præcise sidste skærmlinje er endnu ikke rapporteret. De ældre tests skal ikke gentages. Næste kontrol skal først fastlåses efter entydig identifikation og må kun udskifte én kommerciel referencekomponent ad gangen. Den aktuelle status findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
 
 ## Bygning
 

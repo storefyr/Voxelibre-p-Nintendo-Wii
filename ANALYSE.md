@@ -1,10 +1,10 @@
-# Kildeanalyse af den fejlede WBFSstart
+# Kildeanalyse af WBFSstarten
 
 ## Formål og afgrænsning
 
-Dette notat samler den skrivebeskyttede kildeanalyse af startkæden for de egne WBFSfiler. Formålet er at undgå en tilfældig kombinationsændring af IOS, region, ticket, apploader og WBFSgeometri. Der er endnu ikke fundet en bevist rodårsag.
+Dette notat samler den skrivebeskyttede kildeanalyse af startkæden for de egne WBFSfiler. Formålet er at undgå en tilfældig kombinationsændring af IOS, region, ticket, apploader og WBFSgeometri. Common keyindekset er hovedsporet efter den seneste vellykkede test, men en generel rodårsag og en fuldt uafhængig åben startkæde er ikke bevist.
 
-Den løse DOL og WBFSstarten er to forskellige prøver. Den tidligere løse DOL virkede gennem USBLoader GXs Homebrew Launcher, og den præcise nye DOL meldtes efterfølgende med `Sekunder stiger.` Alle de egne WBFSvarianter fejlede derimod fra spiloversigten med sort skærm og frysning. Testen med kommerciel referenceapploader og oprindelig BI2 gav samme resultat. Den efterfølgende test, som også udskiftede BI2 med den kommercielle referenceBI2, gav `Sort skærm igen, frosset Wii`. Hverken apploaderen alene eller det kommercielle apploader/BI2par er derfor tilstrækkeligt. Den efterfølgende TMDtest med IOS 53 gav `Sort skærm igen, frosset Wii`, så heller ikke TMDsystemversion alene er tilstrækkelig. Det udelukker ikke en fejl, som kun opstår i discmiljøet. HOMEfejlen efter den tidligere løse DOL holdes adskilt fra dette spor.
+Den løse DOL og WBFSstarten er to forskellige prøver. Den tidligere løse DOL virkede gennem USBLoader GXs Homebrew Launcher, og den præcise nye DOL meldtes efterfølgende med `Sekunder stiger.` De oprindelige egne WBFSvarianter fejlede derimod fra spiloversigten med sort skærm og frysning. Testen med kommerciel referenceapploader og oprindelig BI2 gav samme resultat. Den efterfølgende test, som også udskiftede BI2 med den kommercielle referenceBI2, gav `Sort skærm igen, frosset Wii`. Den efterfølgende TMDtest med IOS 53 og nøgleindeks `151` fejlede også. Common keytesten ændrede derefter kun nøgleindekset til `0` og WITs to afledte maskebyte. Meldingen `ekunder` stiger fortolkes som `Sekunder` stiger og viser tælleløkken i discmiljøet for netop denne kombination. De kommercielle referencekomponenter indgår stadig. HOMEfejlen efter den tidligere løse DOL holdes adskilt fra dette spor.
 
 ## Fastlåste kilder
 
@@ -120,7 +120,7 @@ HackMiis historiske kilde beskriver, at traditionelle IOS bruger common key 4, m
 
 Kilden til d2x har i `source/cios-lib/libwbfs/wiidisc.c` funktionen `_decrypt_title_key()` med en fast fællesnøgle og uden kontrol af `common_key_index`. Det forklarer kun partitionsdekrypteringen. ESpluginens `IOCTL_ES_DIVERIFY` kalder den underliggende EShåndtering, men selve kontrollen af ticket og signering fremgår ikke af koden i den medfølgende ESplugin. Den faste nøgle er derfor ikke bevis for, at ES accepterer indeks `151`. DIPpluginens læsesti vælger mellem fragment, WBFS, DVD og WOD. Den faktisk installerede cIOSbase og revision er stadig ukendt.
 
-En åben A/B på den syntetiske IOS 53tilstand bekræftede, at både direkte WBFSkopiering og mappekomposition kun ændrer de tre nævnte ticketbyte. TMD forblev IOS 53, og DOL, apploader, BI2, title key og signaturfelter var byteidentiske. Common keyindekset er derfor valgt som næste isolerede variabel, ikke som en bevist rettelse.
+En åben A/B på den syntetiske IOS 53tilstand bekræftede, at både direkte WBFSkopiering og mappekomposition kun ændrer de tre nævnte ticketbyte. TMD forblev IOS 53, og DOL, apploader, BI2, title key og signaturfelter var byteidentiske. Common keyindekset blev derfor valgt som daværende næste isolerede variabel, ikke som en bevist rettelse.
 
 ## Apploader og hukommelsesinitialisering
 
@@ -181,21 +181,13 @@ r1272 laver også rettelser i DOLen før startpunktet. Standardværdierne har `v
 
 ## Konklusion og næste handling
 
-Der er ikke grundlag for at ændre `common_key_index`, IOS, ticket, apploader, BI2, PALtilstand, DOL og WBFSgeometri samtidigt. Referenceapploaderen med oprindelig BI2, referenceapploaderen med referenceBI2 og TMDtesten med IOS 53 gav alle sort skærm og frysning. Ingen af disse tests skal gentages.
+Referenceapploaderen med oprindelig BI2, referenceapploaderen med referenceBI2 og TMDtesten med IOS 53 og nøgleindeks `151` gav alle sort skærm og frysning. Common keytesten ændrede derefter kun nøgleindekset til `0` og WITs to afledte maskebyte. Den nonstokastiske instans rapporterede `ekunder` stiger, hvilket fortolkes som `Sekunder` stiger.
 
-Næste isolerede variabel er ticketens `common_key_index`. WIT viser værdien `151` som ukendt, og den faste fællesnøgle i d2x’ partitionsdekryptering beviser ikke, at den underliggende ESkontrol accepterer indekset. Title IDer er statisk konsistente, og DOLens `crt0` udfører systeminitialisering, så disse to enkle forklaringer er ikke valgt.
+WBFSstart og DOLens tælleløkke virkede dermed i discmiljøet for netop denne kombination. Den observerede forskel fra den fejlede TMDtest er nøgleindeksændringen, så `common_key_index` er nu hovedsporet. Resultatet beviser ikke en generel rodårsag for alle tidligere varianter og ikke en fuldt uafhængig åben startkæde. Referenceapploaderen og referenceBI2 er stadig kommercielle, og den faktiske cIOSopførsel er ikke målt.
 
-Scriptcommit `a669e8c9734f3030e0324e9990d3b3f35a7fd237` kræver den seneste TMDtest med referenceapploader, referenceBI2, IOS 53, egen DOL og original ticket med indeks `151`. Den oprindelige basisfil skal findes med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Scriptet tillader kun `0x1f1: 0x97 → 0x00`, `0x24c: 0x62 → 0x35` og `0x24d: 0x04 → 0x00` i `ticket.bin`. TMD, DOL, apploader, BI2, title key, signaturfelter og øvrige uddragne filer skal forblive byteidentiske.
+Den vellykkede common keytest skal bevares som udgangspunkt. Dens faktiske SHA256, sikkerhedskopisti og præcise sidste skærmlinje er endnu ikke rapporteret og må ikke gættes. Først derefter kan en ny destinationskontrol fastlåses. Den skal udskifte kun én kommerciel referencekomponent ad gangen med den egne version og bevare nøgleindeks `0`, IOS 53, egen DOL og øvrige kontrollerede metadata. Referenceapploader og referenceBI2 må ikke begge ændres i samme test. Ingen ny destinationskommando er udstedt endnu.
 
-Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes common keytesten med:
-
-```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/a669e8c9734f3030e0324e9990d3b3f35a7fd237/scripts/klargor_common_key_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
-```
-
-Den aktuelle fil skal forblive TMDtesten og må ikke genoprettes før testen. Start skal ske fra USBLoader GXs spiloversigt med WBFSfiler, ikke gennem Homebrew Launcher. Der trykkes ikke på HOME. Stigende `Sekunder` viser, at nøgleindeks `0` sammen med det beholdte IOS 53 og referencepar tillader discstart. Ingen tekst betyder, at heller ikke nøgleindeksændringen er tilstrækkelig, og at ticket og TMDsignering, cIOS samt DOLens discmiljø derefter skal undersøges ét isoleret spor ad gangen. Stop ved `WPAD VENTER` peger på `WPAD_Init()` i discmiljøet, mens `WPAD OK` med stillestående tæller peger på den efterfølgende løkke.
-
-Scriptet er valideret med åbne syntetiske filer, direkte kopiering og mappekomposition, sikre fejlstop og gentagen genoprettelse. Begge byggemåder gav den syntetiske kontrolsum `83ae5335f8b2fe40632710da10f5135babdae3aaf68f995ab675a5baad5ca243` oven på den syntetiske TMDtest `1d248187783fc08d38fb028fb00e8a1d6c1efc873c40ddb7ac721710d4ddb108`. Disse er ikke den nonstokastiske instans’ kommercielle kontrolsummer. RawURLen er byteidentisk. Rawscriptet gennemførte en frisk åben test og genoprettelse med almindelig WIThentning og syntetiske referencekontrolsummer som ekstra argumenter. Standardkommandoen med kommercielle standardværdier er ikke kørt mod en kommerciel fil under valideringen. Den kommercielle common keydestinationsprøve afventer. Den fulde fremgangsmåde findes i [KONTROL.md](KONTROL.md), og testresultaterne findes i [VALIDERING.md](VALIDERING.md).
+Scriptcommit `a669e8c9734f3030e0324e9990d3b3f35a7fd237` og den åbne syntetiske validering er bevaret i [VALIDERING.md](VALIDERING.md). Den aktuelle fremgangsmåde findes i [KONTROL.md](KONTROL.md).
 
 ## Separat HOMEspor
 
