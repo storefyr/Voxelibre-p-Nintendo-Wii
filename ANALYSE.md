@@ -4,7 +4,7 @@
 
 Dette notat samler den skrivebeskyttede kildeanalyse af startkæden for de egne WBFSfiler. Formålet er at undgå en tilfældig kombinationsændring af IOS, region, ticket, apploader og WBFSgeometri. Der er endnu ikke fundet en bevist rodårsag.
 
-Den løse DOL og WBFSstarten er to forskellige prøver. Den tidligere løse DOL virkede gennem USBLoader GXs Homebrew Launcher, og den præcise nye DOL meldtes efterfølgende med `Sekunder stiger.` Alle de egne WBFSvarianter fejlede derimod fra spiloversigten med sort skærm og frysning. Testen med kommerciel referenceapploader og oprindelig BI2 gav samme resultat. Den efterfølgende test, som også udskiftede BI2 med den kommercielle referenceBI2, gav `Sort skærm igen, frosset Wii`. Hverken apploaderen alene eller det kommercielle apploader/BI2par er derfor tilstrækkeligt. TMDsystemversion er nu det aktuelle isolerede spor. Det udelukker ikke en fejl, som kun opstår i discmiljøet. HOMEfejlen efter den tidligere løse DOL holdes adskilt fra dette spor.
+Den løse DOL og WBFSstarten er to forskellige prøver. Den tidligere løse DOL virkede gennem USBLoader GXs Homebrew Launcher, og den præcise nye DOL meldtes efterfølgende med `Sekunder stiger.` Alle de egne WBFSvarianter fejlede derimod fra spiloversigten med sort skærm og frysning. Testen med kommerciel referenceapploader og oprindelig BI2 gav samme resultat. Den efterfølgende test, som også udskiftede BI2 med den kommercielle referenceBI2, gav `Sort skærm igen, frosset Wii`. Hverken apploaderen alene eller det kommercielle apploader/BI2par er derfor tilstrækkeligt. Den efterfølgende TMDtest med IOS 53 gav `Sort skærm igen, frosset Wii`, så heller ikke TMDsystemversion alene er tilstrækkelig. Det udelukker ikke en fejl, som kun opstår i discmiljøet. HOMEfejlen efter den tidligere løse DOL holdes adskilt fra dette spor.
 
 ## Fastlåste kilder
 
@@ -173,21 +173,11 @@ r1272 laver også rettelser i DOLen før startpunktet. Standardværdierne har `v
 
 ## Konklusion og næste handling
 
-Der er ikke grundlag for at ændre `common_key_index`, IOS, apploader, BI2, PALtilstand og WBFSgeometri samtidigt. Den oprindelige nye WBFS gav sort skærm uden trinmarkører, den præcise nye DOL virkede som løs fil, og både den kommercielle referenceapploader med oprindelig BI2 og det fulde kommercielle apploader/BI2par gav sort skærm og frysning. TMDsystemversion er derfor den næste isolerede variabel. Det er en hypotese, ikke en bevist rodårsag.
+Der er ikke grundlag for at ændre `common_key_index`, IOS, ticket, apploader, BI2, PALtilstand, DOL og WBFSgeometri samtidigt. Referenceapploaderen med oprindelig BI2, referenceapploaderen med referenceBI2 og den efterfølgende TMDtest med IOS 53 gav alle sort skærm og frysning. Ingen af disse tests skal gentages.
 
-Scriptcommit `88563c96deb5fe2c77406fd3fb9139911fd29108` kræver den seneste BI2test som destinationsfil og den oprindelige basisfil i destinationen eller en sikkerhedskopi. Referenceapploaderen og referenceBI2 skal have SHA256 `b755f9ddd60d749f0b32146264d453023b0f6109fcb5cd6b6b06268ee32cacb3` og `e43ff23c01e65a86f82488345ca8aadabd8357d0dbeb83cf915c7d11b114dd9c`. Den egne DOL og ticket samt `common_key_index = 151` skal bevares. Filstørrelsen kontrolleres før kontrolsumberegning, og scriptet søger ikke efter eller kontrolsummerer hele kommercielle donorfiler.
+Scriptcommit `88563c96deb5fe2c77406fd3fb9139911fd29108` ændrede kun TMDsystemversion og de to WITafledte byte som dokumenteret i [VALIDERING.md](VALIDERING.md). Destinationsresultatet viser, at denne ændring ikke var tilstrækkelig. Den kommercielle TMDfils faktiske SHA256 er ikke oplyst.
 
-TMDen har signaturtype `0x10001`, payload ved `0x140` og `sys_version` ved payload + `0x44`, altså absolut offset `0x184`. Ændringen fra `0000000100000015` til `0000000100000035` berører IOSens lave byte ved `0x18b`. WIT ændrer desuden de afledte byte `0x19a` og `0x19b`. TMDens indholdskontrolsum ved `0x1f4` til `0x207` skal forblive byteidentisk. Scriptet afviser enhver anden forskel fra BI2testen til TMDtesten i de uddragne filer.
-
-Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes TMDtesten med:
-
-```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/88563c96deb5fe2c77406fd3fb9139911fd29108/scripts/klargor_tmd_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
-```
-
-Den aktuelle fil skal forblive BI2testen og må ikke genoprettes før testen. Start skal ske fra USBLoader GXs spiloversigt med WBFSfiler, ikke gennem Homebrew Launcher. Der trykkes ikke på HOME. Stigende `Sekunder` viser, at IOS 53 i TMD sammen med det beholdte apploader/BI2par tillader discstart og gør TMDfeltet til hovedsporet. Ingen tekst betyder, at heller ikke TMDændringen er tilstrækkelig, og at ticket og signering, cIOS samt DOLens discmiljø derefter skal undersøges ét isoleret spor ad gangen. Stop ved `WPAD VENTER` peger på `WPAD_Init()` i discmiljøet, mens `WPAD OK` med stillestående tæller peger på den efterfølgende løkke.
-
-Scriptet er valideret med åbne syntetiske filer, sikre fejlstop, ændret destinationsafvisning og gentagen genoprettelse. RawURLen er byteidentisk. Rawscriptet gennemførte en frisk åben syntetisk TMDtest og genoprettelse med almindelig WIThentning uden testdublet og med syntetiske referencekontrolsummer som ekstra argumenter. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under valideringen. Den syntetiske TMDkontrolsum `1d248187783fc08d38fb028fb00e8a1d6c1efc873c40ddb7ac721710d4ddb108` er ikke den nonstokastiske instans’ kommercielle testkontrolsum. Den kommercielle TMDdestinationsprøve afventer, og et vellykket resultat vil heller ikke være et bevis for en fuldt uafhængig åben startkæde. Den fulde fremgangsmåde og genoprettelse findes i [KONTROL.md](KONTROL.md), og testresultaterne findes i [VALIDERING.md](VALIDERING.md).
+Næste handling er at afgrænse ticket og signering, den faktiske cIOSstartkæde samt DOLens discmiljø gennem kilder og målinger. Der skal vælges én ny isoleret variabel ad gangen. Der er endnu ikke udstedt en ny destinationskommando. Den aktuelle fil skal forblive TMDtesten, indtil en ny vejledning udtrykkeligt angiver et andet udgangspunkt.
 
 ## Separat HOMEspor
 

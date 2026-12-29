@@ -28,28 +28,13 @@ Den efterfølgende A/Btest udskiftede kun apploaderen med den kommercielle refer
 
 Den efterfølgende BI2test beholdt referenceapploaderen og udskiftede kun BI2 med den kommercielle referenceBI2. Resultatet var `Sort skærm igen, frosset Wii`. Heller ikke referenceparret for apploader og BI2 er derfor tilstrækkeligt, og denne test skal heller ikke gentages.
 
-## Næste kontrol af TMDsystemversion
+## Analysestatus efter TMDkontrol
 
-Næste kontrol ændrer kun TMDfeltet `sys_version` fra IOS 21 til IOS 53 oven på den seneste BI2test. Referenceapploader, referenceBI2, egen DOL, ticket, `common_key_index = 151` og øvrige metadata bevares. d2x bruger TMDens `sys_version` direkte i `__ES_RemoveError002()`, mens hjælpefunktionen til WBFS bruger en fast fællesnøgle uden at læse `common_key_index`. TMDsystemversion er derfor det aktuelle isolerede spor, men den installerede cIOSopførsel er stadig ikke målt.
+Den efterfølgende TMDtest beholdte referenceapploader, referenceBI2, egen DOL, ticket og `common_key_index = 151`, men ændrede TMDsystemversion fra IOS 21 til IOS 53. Destinationsresultatet var `Sort skærm igen, frosset Wii`. TMDsystemversion IOS 53 er derfor heller ikke tilstrækkelig alene, og denne test skal ikke gentages.
 
-Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes kontrollen med én kommando:
+Scriptcommit `88563c96deb5fe2c77406fd3fb9139911fd29108` og den åbne validering er bevaret i [VALIDERING.md](VALIDERING.md). Den kommercielle TMDfils faktiske SHA256 er ikke oplyst og registreres ikke som en gættet værdi.
 
-```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/88563c96deb5fe2c77406fd3fb9139911fd29108/scripts/klargor_tmd_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
-```
-
-Destinationsfilen skal stadig være den seneste BI2test med referenceapploader og referenceBI2. Den må ikke genoprettes eller erstattes før TMDtesten. Den oprindelige basisfil skal stadig findes i destinationen eller en sikkerhedskopi med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Scriptet stopper uden ændringer, hvis forudsætningerne ikke er opfyldt. De ældre tests skal ikke gentages for at omgå et stop.
-
-Scriptet tillader kun TMDbyte `0x18b` samt WITs afledte byte `0x19a` og `0x19b` fra BI2testen til TMDtesten. DOL, apploader, BI2, `boot.bin`, FST, ticket, certifikat, DiscID, region, DATAoffset og `common_key_index = 151` kontrolleres. Filstørrelsen kontrolleres før kontrolsumberegning, og ingen hele kommercielle WBFSfiler kontrolsummeres.
-
-Efter sikker afmontering skal testen startes fra USBLoader GXs **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Vælg `konceptbevis [KBPP01].wbfs`, tryk på START og undlad HOME.
-
-- Stigende `Sekunder` viser, at IOS 53 i TMD sammen med det beholdte apploader/BI2par tillader discstart. Det er stadig ikke en fuldt uafhængig åben startkæde.
-- Ingen tekst betyder, at heller ikke TMDændringen er tilstrækkelig. Ticket og signering, cIOS samt DOLens discmiljø skal derefter undersøges ét isoleret spor ad gangen.
-- Stop ved `TRIN 2: WPAD VENTER` peger på `WPAD_Init()` i discmiljøet.
-- `TRIN 2: WPAD OK` med stillestående `Sekunder` peger på den efterfølgende løkke i discmiljøet.
-
-Scriptcommit `88563c96deb5fe2c77406fd3fb9139911fd29108` er valideret med åbne syntetiske filer, negative stop og gentagen genoprettelse. RawURLen er byteidentisk. Rawscriptet gennemførte en frisk åben TMDtest og genoprettelse med almindelig WIThentning uden testdublet og med syntetiske referencekontrolsummer som ekstra argumenter. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under valideringen. Den kommercielle TMDtest afventer destinationsprøve; dens faktiske SHA256 skal aflæses fra scriptets uddata. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
+Næste handling er en kildebaseret afgrænsning af ticket og signering, cIOS samt DOLens discmiljø. Der er endnu ikke valgt en ny destinationskontrol. De tidligere scripts til apploader, BI2 og TMD skal ikke køres igen. Den aktuelle fil skal forblive TMDtesten, indtil en ny vejledning udtrykkeligt angiver et andet udgangspunkt. Kildefundene samles i [ANALYSE.md](ANALYSE.md), og den aktuelle status findes i [KONTROL.md](KONTROL.md).
 
 ## Bygning
 
