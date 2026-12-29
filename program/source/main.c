@@ -11,7 +11,6 @@ int main(void)
 	u32 frames = 0;
 
 	VIDEO_Init();
-	WPAD_Init();
 
 	rmode = &TVPal576IntDfScale;
 	xfb = MEM_K0_TO_K1(SYS_AllocateFramebuffer(rmode));
@@ -28,9 +27,17 @@ int main(void)
 		VIDEO_WaitVSync();
 
 	printf("\x1b[2;0HKONCEPTBEVIS.WBFS\n");
-	printf("PAL 50 HZ - WBFS START ER OK\n");
+	printf("TRIN 1: VIDEO OK\n");
+	printf("TRIN 2: WPAD VENTER\n");
+	VIDEO_WaitVSync();
+
+	WPAD_Init();
+
+	printf("\x1b[4;0HTRIN 2: WPAD OK    \n");
+	printf("\x1b[5;0HPAL 50 HZ - WBFS START ER OK\n");
 	printf("Den stokastiske symbolsyntetisator\n");
 	printf("\x1b[8;0HTryk HOME for at afslutte\n");
+	VIDEO_WaitVSync();
 
 	while (SYS_MainLoop()) {
 		WPAD_ScanPads();
@@ -40,7 +47,7 @@ int main(void)
 			exit(0);
 
 		if ((frames % 50) == 0)
-			printf("\x1b[12;0HSekunder: %lu   \n",
+			printf("\x1b[10;0HSekunder: %lu   \n",
 				(unsigned long)(frames / 50));
 
 		frames++;
