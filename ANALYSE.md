@@ -4,7 +4,7 @@
 
 Dette notat samler den skrivebeskyttede kildeanalyse af startkæden for de egne WBFSfiler. Formålet er at undgå en tilfældig kombinationsændring af IOS, region, ticket, apploader og WBFSgeometri. Der er endnu ikke fundet en bevist rodårsag.
 
-Den løse DOL og WBFSstarten er to forskellige prøver. Den tidligere løse DOL virkede gennem USBLoader GXs Homebrew Launcher, og den præcise nye DOL meldtes efterfølgende med `Sekunder stiger.` Alle de egne WBFSvarianter fejlede derimod fra spiloversigten med sort skærm og frysning. Den efterfølgende test med kommerciel referenceapploader og oprindelig BI2 gav samme resultat. Apploaderen alene er derfor ikke tilstrækkelig, og BI2 samt tidligere discmetadata er nu hovedsporet. Det udelukker ikke en fejl, som kun opstår i discmiljøet. HOMEfejlen efter den tidligere løse DOL holdes adskilt fra dette spor.
+Den løse DOL og WBFSstarten er to forskellige prøver. Den tidligere løse DOL virkede gennem USBLoader GXs Homebrew Launcher, og den præcise nye DOL meldtes efterfølgende med `Sekunder stiger.` Alle de egne WBFSvarianter fejlede derimod fra spiloversigten med sort skærm og frysning. Testen med kommerciel referenceapploader og oprindelig BI2 gav samme resultat. Den efterfølgende test, som også udskiftede BI2 med den kommercielle referenceBI2, gav `Sort skærm igen, frosset Wii`. Hverken apploaderen alene eller det kommercielle apploader/BI2par er derfor tilstrækkeligt. TMDsystemversion er nu det aktuelle isolerede spor. Det udelukker ikke en fejl, som kun opstår i discmiljøet. HOMEfejlen efter den tidligere løse DOL holdes adskilt fra dette spor.
 
 ## Fastlåste kilder
 
@@ -62,7 +62,15 @@ u8 iosChoice = game_cfg->ios == INHERIT ? Settings.cios : game_cfg->ios;
 
 Den numeriske globale værdi samt cIOSbase og revision er stadig ukendt. Da begge spil arver samme værdi, er en forskel i den viste Game IOSindstilling ikke en forklaring på den observerede forskel. En inkompatibel cIOSbase kan stadig være relevant for de egne discmetadata.
 
-`BlockIOSReload()` kaldes for d2x med `iosChoice`, altså den samme globale cIOSværdi, og ikke med TMDens IOS21. d2x modtager `mode = 2` og dette IOSnummer gennem `IOCTL_ES_SET_FAKE_IOS_LAUNCH`. TMDforskellen IOS21 mod IOS53 er derfor ikke i sig selv bevis for en fejlende genindlæsning. En ændring af kun TMDsystemversion er nedprioriteret som næste test.
+`BlockIOSReload()` kaldes for d2x med `iosChoice`, altså den samme globale cIOSværdi, og ikke med TMDens IOS21. d2x modtager `mode = 2` og dette IOSnummer gennem `IOCTL_ES_SET_FAKE_IOS_LAUNCH`. Loaderens globale IOSvalg er derfor ikke i sig selv bevis for, at TMDfeltet er uden betydning.
+
+d2x’ ESplugin bruger nemlig TMDens `sys_version` direkte i `__ES_RemoveError002()`:
+
+```cpp
+os_kernel_set_version((((u32)titleMetaData->sys_version)<<16) | 0xFFFF);
+```
+
+`IOCTL_ES_DIVERIFY` kalder `__ES_RemoveError002()` før `ES_HandleIoctlv()`. TMDens title ID skal desuden matche `config.title_id`, og `config.fakelaunch != 0` kræves. De egne ticket- og TMDtitle IDer er indbyrdes konsistente, men den faktiske kørselstilpasning og `fakelaunch` er ikke målt på destinationsmaskinellen. Den tidligere nedprioritering af TMD alene på grund af loaderens globale IOSvalg er derfor forladt. Ændringen fra IOS 21 til IOS 53 er nu en isoleret hypotese, ikke en bevist rodårsag.
 
 ## WBFSgeometri og fragmentlæsning
 
@@ -106,7 +114,7 @@ Ticketbyte `0x1f1` er `151` i de egne filer og `0` i den kommercielle reference.
 
 HackMiis historiske kilde beskriver, at traditionelle IOS bruger common key 4, mens koreanske IOS kan vælge en anden nøgle ud fra ticketbyte `0x1f1`. En nyere offentlig [rivoændring](https://github.com/pudding-pudding00/rivo/pull/20) beskriver tilsvarende, at andre værdier end `1` behandles som standard Common Key 0. Den præcise opførsel i den installerede cIOS er ikke målt. Common key `151` er derfor nedprioriteret som selvstændig årsag, ikke endeligt udelukket.
 
-Kilden til d2x har i `source/cios-lib/libwbfs/wiidisc.c` en hjælpefunktion med en fast fællesnøgle og uden kontrol af indekset for common key. Den fil er ikke i sig selv bevis for hele den installerede cIOSstartkæde. ESpluginens `IOCTL_ES_DIVERIFY` kalder den underliggende EShåndtering, mens DIPpluginens læsesti vælger mellem fragment, WBFS, DVD og WOD.
+Kilden til d2x har i `source/cios-lib/libwbfs/wiidisc.c` funktionen `_decrypt_title_key()` med en fast fællesnøgle og uden kontrol af `common_key_index`. Det nedprioriterer en selvstændig ændring af indekset yderligere, men filen er ikke i sig selv bevis for hele den installerede cIOSstartkæde. ESpluginens `IOCTL_ES_DIVERIFY` kalder den underliggende EShåndtering, mens DIPpluginens læsesti vælger mellem fragment, WBFS, DVD og WOD. Den faktisk installerede cIOSbase og revision er stadig ukendt.
 
 ## Apploader og hukommelsesinitialisering
 
@@ -155,7 +163,7 @@ HackMiiapploaderens `al_load` har et trin, som læser hele BI2området ved offse
 
 Den generelle apploaderdokumentation beskriver en anden kæde. Først læses de første 32 byte af BI2. Derefter bruges `debugMonSize` og `simMemSize` til debugmonitor og simuleret hukommelse, FSTadressen justeres, hele BI2 indlæses før FST, og `dolLimit` kontrolleres under DOLindlæsningen. Det gør BI2 relevant for samspillet med en kommerciel apploader, men dokumentationen beviser ikke den præcise opførsel i den anvendte kommercielle binær.
 
-Destinationsprøven med kommerciel referenceapploader og den oprindelige BI2 gav sort skærm og frysning. Næste isolerede hypotese er derfor, at apploaderen og BI2 skal passe sammen. Testen beholder den samme referenceapploader og ændrer kun BI2. En fejl i dette forsøg udelukker ikke ticket, `common_key_index`, cIOS eller tidligere discmetadata.
+Destinationsprøven med kommerciel referenceapploader og den oprindelige BI2 gav sort skærm og frysning. Den efterfølgende isolerede test beholdte netop denne apploader og udskiftede kun BI2 med den kommercielle referenceBI2. Resultatet var `Sort skærm igen, frosset Wii`. Apploader/BI2parret er dermed ikke tilstrækkeligt, og ingen af de to tests skal gentages. Resultatet udelukker ikke ticket, TMD, `common_key_index`, cIOS eller DOLens discmiljø.
 
 ## DOLinitialisering og loaderens rettelser
 
@@ -165,19 +173,21 @@ r1272 laver også rettelser i DOLen før startpunktet. Standardværdierne har `v
 
 ## Konklusion og næste handling
 
-Der er ikke grundlag for at ændre `common_key_index`, IOS, apploader, BI2, PALtilstand og WBFSgeometri samtidigt. Den oprindelige nye WBFS gav sort skærm uden trinmarkører, den præcise nye DOL virkede som løs fil, og den kommercielle referenceapploader med oprindelig BI2 gav også sort skærm og frysning. BI2 er derfor den næste isolerede variabel. Det er en hypotese, ikke en bevist rodårsag.
+Der er ikke grundlag for at ændre `common_key_index`, IOS, apploader, BI2, PALtilstand og WBFSgeometri samtidigt. Den oprindelige nye WBFS gav sort skærm uden trinmarkører, den præcise nye DOL virkede som løs fil, og både den kommercielle referenceapploader med oprindelig BI2 og det fulde kommercielle apploader/BI2par gav sort skærm og frysning. TMDsystemversion er derfor den næste isolerede variabel. Det er en hypotese, ikke en bevist rodårsag.
 
-Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes BI2testen med:
+Scriptcommit `88563c96deb5fe2c77406fd3fb9139911fd29108` kræver den seneste BI2test som destinationsfil og den oprindelige basisfil i destinationen eller en sikkerhedskopi. Referenceapploaderen og referenceBI2 skal have SHA256 `b755f9ddd60d749f0b32146264d453023b0f6109fcb5cd6b6b06268ee32cacb3` og `e43ff23c01e65a86f82488345ca8aadabd8357d0dbeb83cf915c7d11b114dd9c`. Den egne DOL og ticket samt `common_key_index = 151` skal bevares. Filstørrelsen kontrolleres før kontrolsumberegning, og scriptet søger ikke efter eller kontrolsummerer hele kommercielle donorfiler.
+
+TMDen har signaturtype `0x10001`, payload ved `0x140` og `sys_version` ved payload + `0x44`, altså absolut offset `0x184`. Ændringen fra `0000000100000015` til `0000000100000035` berører IOSens lave byte ved `0x18b`. WIT ændrer desuden de afledte byte `0x19a` og `0x19b`. TMDens indholdskontrolsum ved `0x1f4` til `0x207` skal forblive byteidentisk. Scriptet afviser enhver anden forskel fra BI2testen til TMDtesten i de uddragne filer.
+
+Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes TMDtesten med:
 
 ```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/9316fa1a46e6ba7950636cbb093613a2050cb475/scripts/klargor_bi2_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/88563c96deb5fe2c77406fd3fb9139911fd29108/scripts/klargor_tmd_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
 ```
 
-Scriptcommit `9316fa1a46e6ba7950636cbb093613a2050cb475` kræver den forrige apploadertest som destinationsfil og den oprindelige basisfil i sikkerhedskopien. Donorparret har SHA256 `b755f9ddd60d749f0b32146264d453023b0f6109fcb5cd6b6b06268ee32cacb3` for apploaderen og `e43ff23c01e65a86f82488345ca8aadabd8357d0dbeb83cf915c7d11b114dd9c` for BI2. Trevejs sammenligningen kontrollerer, at kun BI2 og afledte kontrolsummer ændres under den nye test. Apploader, DOL, `boot.bin`, FST, ticket, certifikat, DiscID, region, `common_key_index` og IOS skal bevares. Filstørrelsen kontrolleres før kontrolsumberegning, og donorens filnavn, spiltitel og DiscID vises ikke.
+Den aktuelle fil skal forblive BI2testen og må ikke genoprettes før testen. Start skal ske fra USBLoader GXs spiloversigt med WBFSfiler, ikke gennem Homebrew Launcher. Der trykkes ikke på HOME. Stigende `Sekunder` viser, at IOS 53 i TMD sammen med det beholdte apploader/BI2par tillader discstart og gør TMDfeltet til hovedsporet. Ingen tekst betyder, at heller ikke TMDændringen er tilstrækkelig, og at ticket og signering, cIOS samt DOLens discmiljø derefter skal undersøges ét isoleret spor ad gangen. Stop ved `WPAD VENTER` peger på `WPAD_Init()` i discmiljøet, mens `WPAD OK` med stillestående tæller peger på den efterfølgende løkke.
 
-Start skal ske fra USBLoader GXs spiloversigt med WBFSfiler, ikke gennem Homebrew Launcher. Der trykkes ikke på HOME. Stigende `Sekunder` viser, at donorapploaderen og donorBI2 sammen tillader discstart og gør deres samspil til hovedsporet. Ingen tekst betyder, at heller ikke parret er tilstrækkeligt, og at ticket, `common_key_index`, cIOS og tidligere discmetadata derefter skal undersøges isoleret. Stop ved `WPAD VENTER` peger på `WPAD_Init()` i discmiljøet, mens `WPAD OK` med stillestående tæller peger på den efterfølgende løkke.
-
-Scriptet er valideret med åbne syntetiske donorpar, automatisk donorsøgning, anonymisering, kædet genoprettelse og sikre fejlstop. RawURLen er byteidentisk. Den præcise rawkommando gennemførte åben syntetisk BI2test og genoprettelse med kun WIThentningen erstattet af det verificerede lokale arkiv. Almindelig WIThentning gav HTTP 502 og er ikke dokumenteret som bestået. Testdubletten er fjernet, og den kommercielle BI2destinationsprøve afventer. En vellykket destinationsprøve med donorparret vil heller ikke være et bevis for en fuldt uafhængig åben startkæde. Den fulde fremgangsmåde og genoprettelse findes i [KONTROL.md](KONTROL.md), og testresultaterne findes i [VALIDERING.md](VALIDERING.md).
+Scriptet er valideret med åbne syntetiske filer, sikre fejlstop, ændret destinationsafvisning og gentagen genoprettelse. RawURLen er byteidentisk. Rawscriptet gennemførte en frisk åben syntetisk TMDtest og genoprettelse med almindelig WIThentning uden testdublet og med syntetiske referencekontrolsummer som ekstra argumenter. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under valideringen. Den syntetiske TMDkontrolsum `1d248187783fc08d38fb028fb00e8a1d6c1efc873c40ddb7ac721710d4ddb108` er ikke den nonstokastiske instans’ kommercielle testkontrolsum. Den kommercielle TMDdestinationsprøve afventer, og et vellykket resultat vil heller ikke være et bevis for en fuldt uafhængig åben startkæde. Den fulde fremgangsmåde og genoprettelse findes i [KONTROL.md](KONTROL.md), og testresultaterne findes i [VALIDERING.md](VALIDERING.md).
 
 ## Separat HOMEspor
 

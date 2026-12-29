@@ -26,32 +26,30 @@ Den oprindelige nye `konceptbevis [KBPP01].wbfs` havde SHA256 `0f046be7cbeca5982
 
 Den efterfølgende A/Btest udskiftede kun apploaderen med den kommercielle referenceapploader og beholdt den oprindelige BI2. Også denne test gav sort skærm og en frosset Wii fra spiloversigten. Apploaderen alene er dermed ikke tilstrækkelig, og netop denne test skal ikke gentages.
 
-## Næste kontrol af BI2 i apploaderstartkæden
+Den efterfølgende BI2test beholdt referenceapploaderen og udskiftede kun BI2 med den kommercielle referenceBI2. Resultatet var `Sort skærm igen, frosset Wii`. Heller ikke referenceparret for apploader og BI2 er derfor tilstrækkeligt, og denne test skal heller ikke gentages.
 
-Den kommercielle apploader med den oprindelige BI2 gav sort skærm og frysning. Næste kontrol beholder derfor netop denne apploader og udskifter kun BI2 med referenceBI2 fra en virkende kommerciel WBFSfil. Dermed er BI2 den eneste ændrede startfil i forhold til den netop fejlede test.
+## Næste kontrol af TMDsystemversion
 
-Kilden til den almindelige apploader viser, at BI2 bruges til debugmonitor, simuleret hukommelse, FSTplacering og DOLgrænse. Den oprindelige BI2 har SHA256 `681f04e354ca7a27c2f0ca4f05e51764d7224a5738a76122badef65cbd3b11d6`, `simulated_memory_size = 0` og `dol_limit = 0`. Scriptet viser både de oprindelige og donerede BI2felter før installationen.
+Næste kontrol ændrer kun TMDfeltet `sys_version` fra IOS 21 til IOS 53 oven på den seneste BI2test. Referenceapploader, referenceBI2, egen DOL, ticket, `common_key_index = 151` og øvrige metadata bevares. d2x bruger TMDens `sys_version` direkte i `__ES_RemoveError002()`, mens hjælpefunktionen til WBFS bruger en fast fællesnøgle uden at læse `common_key_index`. TMDsystemversion er derfor det aktuelle isolerede spor, men den installerede cIOSopførsel er stadig ikke målt.
 
 Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes kontrollen med én kommando:
 
 ```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/9316fa1a46e6ba7950636cbb093613a2050cb475/scripts/klargor_bi2_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/88563c96deb5fe2c77406fd3fb9139911fd29108/scripts/klargor_tmd_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
 ```
 
-Destinationsfilen skal stadig være den forrige apploadertest med referenceapploaderen og den oprindelige BI2. Den oprindelige basisfil skal findes i dens sikkerhedskopi med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Scriptet stopper uden ændringer, hvis disse forudsætninger ikke er opfyldt. Filstørrelsen kontrolleres før kontrolsumberegning, så en stor fremmed fil ikke kontrolsummeres.
+Destinationsfilen skal stadig være den seneste BI2test med referenceapploader og referenceBI2. Den må ikke genoprettes eller erstattes før TMDtesten. Den oprindelige basisfil skal stadig findes i destinationen eller en sikkerhedskopi med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Scriptet stopper uden ændringer, hvis forudsætningerne ikke er opfyldt. De ældre tests skal ikke gentages for at omgå et stop.
 
-Scriptet leder efter donorparret med SHA256 for apploaderen `b755f9ddd60d749f0b32146264d453023b0f6109fcb5cd6b6b06268ee32cacb3` og SHA256 for BI2 `e43ff23c01e65a86f82488345ca8aadabd8357d0dbeb83cf915c7d11b114dd9c`. Kun disse to filer uddrages. Hele kommercielle WBFSfiler kontrolsummeres ikke, og donorens filnavn, spiltitel og DiscID vises ikke.
-
-En trevejs sammenligning kontrollerer original, forrige apploadertest og ny BI2test. Egen DOL, apploader, `boot.bin`, FST, ticket, certifikat, DiscID, region, `common_key_index` og IOS skal forblive uændrede under BI2testen. Kun BI2 og afledte kontrolsummer må afvige. Sikkerhedskopien returnerer til tilstanden umiddelbart før BI2testen, mens den ældre apploadersikkerhedskopi bevares til separat genoprettelse.
+Scriptet tillader kun TMDbyte `0x18b` samt WITs afledte byte `0x19a` og `0x19b` fra BI2testen til TMDtesten. DOL, apploader, BI2, `boot.bin`, FST, ticket, certifikat, DiscID, region, DATAoffset og `common_key_index = 151` kontrolleres. Filstørrelsen kontrolleres før kontrolsumberegning, og ingen hele kommercielle WBFSfiler kontrolsummeres.
 
 Efter sikker afmontering skal testen startes fra USBLoader GXs **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Vælg `konceptbevis [KBPP01].wbfs`, tryk på START og undlad HOME.
 
-- Stigende `Sekunder` viser, at kombinationen af donorapploader og donorBI2 tillader discstart.
-- Ingen tekst betyder, at heller ikke dette par er tilstrækkeligt. Ticket, `common_key_index`, cIOS og tidligere discmetadata skal derefter undersøges isoleret.
+- Stigende `Sekunder` viser, at IOS 53 i TMD sammen med det beholdte apploader/BI2par tillader discstart. Det er stadig ikke en fuldt uafhængig åben startkæde.
+- Ingen tekst betyder, at heller ikke TMDændringen er tilstrækkelig. Ticket og signering, cIOS samt DOLens discmiljø skal derefter undersøges ét isoleret spor ad gangen.
 - Stop ved `TRIN 2: WPAD VENTER` peger på `WPAD_Init()` i discmiljøet.
 - `TRIN 2: WPAD OK` med stillestående `Sekunder` peger på den efterfølgende løkke i discmiljøet.
 
-Scriptet er valideret med åbne syntetiske donorpar, automatisk donorsøgning, anonymisering, kædet genoprettelse og sikre fejlstop. RawURLen er byteidentisk med scriptfilen. Den præcise rawkommando gennemførte åben syntetisk BI2test og genoprettelse med kun WIThentningen erstattet af det verificerede lokale arkiv. Almindelig WIThentning gav HTTP 502 og er ikke dokumenteret som bestået. Testdubletten er fjernet. Den kommercielle BI2test afventer destinationsprøve. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
+Scriptcommit `88563c96deb5fe2c77406fd3fb9139911fd29108` er valideret med åbne syntetiske filer, negative stop og gentagen genoprettelse. RawURLen er byteidentisk. Rawscriptet gennemførte en frisk åben TMDtest og genoprettelse med almindelig WIThentning uden testdublet og med syntetiske referencekontrolsummer som ekstra argumenter. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under valideringen. Den kommercielle TMDtest afventer destinationsprøve; dens faktiske SHA256 skal aflæses fra scriptets uddata. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
 
 ## Bygning
 

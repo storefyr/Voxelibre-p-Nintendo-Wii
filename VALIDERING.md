@@ -227,4 +227,32 @@ Følgende åbne kontroller er bestået:
 - `bash -n`, syntakskontrol af den indlejrede Python, artefakternes SHA256SUMS, `git diff --check` samt sprog- og stedordskontrol blev bestået. Hovedscriptet bruger ingen `chmod`.
 - RawURLen er byteidentisk med scriptfilen. Den præcise rawkommando gennemførte åben syntetisk BI2test og genoprettelse med kun WIThentningen erstattet af det verificerede lokale arkiv.
 
-WITværten gav HTTP 502 under de lokale test og ved almindelig hentning til fjernkørslen. Funktionstestene og rawkørslen brugte det allerede SHA256verificerede WITarkiv som midlertidig testdublet, som blev fjernet omgående efter hver testperiode. Almindelig WIThentning er derfor ikke dokumenteret som bestået. Den kommercielle BI2test afventer også destinationsprøve. Ingen kommerciel fil eller genereret test-WBFS er versionsstyret. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
+WITværten gav HTTP 502 under de tidligere lokale BI2test og ved den daværende rawkørsel. Funktionstestene og rawkørslen brugte det allerede SHA256verificerede WITarkiv som midlertidig testdublet, som blev fjernet omgående efter hver testperiode. Almindelig WIThentning var derfor ikke dokumenteret som bestået for netop den daværende BI2rawkørsel. Den efterfølgende TMDvalidering nedenfor gennemførte derimod almindelig WIThentning uden testdublet.
+
+Den kommercielle BI2test blev efterfølgende startet fra USBLoader GXs spiloversigt. Destinationsresultatet var `Sort skærm igen, frosset Wii`. Referenceapploaderen og referenceBI2 er dermed ikke tilstrækkelige som par, og testen skal ikke gentages. Testfilens faktiske SHA256 er ikke oplyst og registreres ikke som en gættet værdi. Ingen kommerciel fil eller genereret test-WBFS er versionsstyret.
+
+## Isoleret TMDkontrol efter BI2fejl
+
+Scriptcommit `88563c96deb5fe2c77406fd3fb9139911fd29108` bygger videre på den fejlede BI2test og ændrer kun TMDsystemversion fra IOS 21 til IOS 53. Kommandoen er:
+
+```bash
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/88563c96deb5fe2c77406fd3fb9139911fd29108/scripts/klargor_tmd_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+```
+
+Destinationsfilen skal stadig være BI2testen med referenceapploader og referenceBI2. Den egne DOL, den oprindelige ticket, `common_key_index = 151`, DATAoffset og alle øvrige kontrollerede metadata skal bevares. Den oprindelige basisfil skal findes med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Scriptet stopper uden destinationsændring, hvis disse forudsætninger ikke er opfyldt.
+
+Kildegrundlaget er d2xcommit `33ad1eeeb8f562df99e7d7ca428fdd36e0e31be7`. `__ES_RemoveError002()` bruger `titleMetaData->sys_version` direkte gennem `os_kernel_set_version()`, og `IOCTL_ES_DIVERIFY` kalder funktionen før `ES_HandleIoctlv()`. Samtidig bruger `_decrypt_title_key()` i `source/cios-lib/libwbfs/wiidisc.c` en fast fællesnøgle uden at læse `common_key_index`. Det gør TMDsystemversion til det aktuelle isolerede spor og common keyændring til et svagere spor. Den installerede cIOSopførsel, kørselstilpasning af title ID og `fakelaunch` er stadig ikke målt.
+
+TMDen har signaturtype `0x10001`, payload ved `0x140` og `sys_version` ved absolut offset `0x184`. IOSens lave byte ved `0x18b` ændres fra `0x15` til `0x35`. WIT ændrer desuden `0x19a` og `0x19b`. Følgende åbne kontroller er bestået:
+
+- En manuel patch af den versionsstyrede original ændrede kun TMDbyte `0x18b`, `0x19a` og `0x19b`. `cert.bin`, `disc/header.bin`, `disc/region.bin`, `h3.bin`, `sys/apploader.img`, `sys/bi2.bin`, `sys/boot.bin`, `sys/fst.bin`, `sys/main.dol` og `ticket.bin` var byteidentiske efter ny udpakning.
+- Den åbne syntetiske BI2test blev dannet fra den versionsstyrede original med apploaderens sidste byte XOR `0x5a` samt BI2felterne `simulated_memory_size = 0x01800000`, `country_code = 2` og `dol_limit = 0x00100000`. Dens SHA256 er `e29dbf148e1bc0fa1f51198eb0fd7c8e4835ef8b726380f03a5991f8d77eac7f`.
+- Scriptet ændrede den syntetiske BI2test til TMDsystemversion `0000000100000035` med SHA256 `1d248187783fc08d38fb028fb00e8a1d6c1efc873c40ddb7ac721710d4ddb108`. Begge kontrolsummer er udelukkende syntetiske testværdier og ikke den nonstokastiske instans’ kommercielle testværdier.
+- Trevejs sammenligningen tillod kun `0x18b`, `0x19a` og `0x19b` fra BI2testen til TMDtesten. TMDens indholdskontrolsum ved `0x1f4` til `0x207` forblev uændret. DOL, apploader, BI2, `boot.bin`, FST, ticket, certifikat, `h3.bin`, DiscID og region bestod de krævede bytesammenligninger.
+- DATAoffset forblev `0xf800000`, og `common_key_index` forblev `151`. WIT copy, WIT verify og efterfølgende udpakning blev gennemført før installation.
+- Sikkerhedskopi, genoprettelse, gentagen genoprettelse og bevarelse af både basisfil og testfil bestod. En ændret destination eller testkopi blev afvist uden overskrivning.
+- Allerede IOS 53, forkerte apploader- og BI2kontrolsummer, oprindelig destinationsfil, manglende originalkopi og en destinationsfil på 6.291.457 byte stoppede uden destinationsændring. Den store fil stoppede på størrelseskontrollen før kontrolsumberegning.
+- `bash -n`, syntakskontrol af begge indlejrede Pythonblokke, artefakternes SHA256SUMS, `git diff --check` samt sprog- og stedordskontrol blev bestået.
+- RawURLen var byteidentisk med scriptfilen. Rawscriptet gennemførte en frisk åben syntetisk TMDtest og genoprettelse med almindelig WIThentning og syntetiske referencekontrolsummer som ekstra argumenter. Ingen testdublet blev brugt. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under valideringen.
+
+Den kommercielle TMDtest afventer destinationsprøve på Wii. Dens faktiske SHA256 kendes først fra scriptets uddata. Et eventuelt vellykket resultat vil vise start med den ændrede TMD og det beholdte kommercielle apploader/BI2par, men ikke en fuldt uafhængig åben startkæde. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
