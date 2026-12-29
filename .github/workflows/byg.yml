@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  DEVKITPPC_IMAGE: devkitpro/devkitppc:20260127@sha256:f6e17cfed21368913d289d42b7ad1897ca4f699ca4e53ae4b4715cddadec2c7a
+  DEVKITPPC_IMAGE: devkitpro/devkitppc:20260503@sha256:44cb1a920e1ec3ec7c06767493c3b85f8d643d6137cc4661f0201895ac6e4967
 
 jobs:
   byg:

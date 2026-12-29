@@ -386,8 +386,16 @@ Workflowen bevarer `artefakter/SHA256SUMS` før bygningen og kører `./scripts/b
 
 Den første kørsel `52585394235` fejlede i byggetrinnet efter 12 sekunder, fordi den første devkitPropakke gav HTTP 403. Den officielle APTvej gav samme afvisning under kildekontrollen og bruges ikke.
 
-Workflowen bruger nu det officielle CIimage `devkitpro/devkitppc:20260127` fastlåst til manifestdigest `sha256:f6e17cfed21368913d289d42b7ad1897ca4f699ca4e53ae4b4715cddadec2c7a`. Imagets Dockerfile viser Debian bookworm med Python 3, Make og curl samt devkitPPC og libogc. Byggescriptet genbruger denne værktøjskæde gennem `VOXELIBRE_DEVKITPRO=/opt/devkitpro` og springer kun de tilsvarende `.pkg.tar.zst`hentninger over. WIT, skabeloner og HackMiiISO hentes stadig med fastlåste kontrolsummer. `zstd` installeres fra Debians officielle lager, og værktøjsversionerne logges før bygningen.
+Containerbygningen genbruger imagets devkitPPC gennem `VOXELIBRE_DEVKITPRO=/opt/devkitpro` og springer kun de tilsvarende `.pkg.tar.zst`hentninger over. WIT, skabeloner og HackMiiISO hentes stadig med fastlåste kontrolsummer. `zstd` installeres fra Debians officielle lager, og værktøjsversionerne logges før bygningen.
 
-Den første containerkørsel `52586737376` hentede det fastlåste image og installerede `zstd`, men stoppede med exit 127, fordi `powerpc-eabi-gcc` ikke blev fundet. Imagets sættes `DEVKITPPC`, men ikke dets binmappe i `PATH`. Workflowen eksporterer nu `/opt/devkitpro/devkitPPC/bin` og `/opt/devkitpro/tools/bin` før versionskontrollen. `actions/checkout` er samtidig opgraderet fra v4 til v5 efter runnerens Node20advarsel.
+Den første containerkørsel `52586737376` hentede imaget `20260127` og installerede `zstd`, men stoppede med exit 127, fordi `powerpc-eabi-gcc` ikke blev fundet. Imaget definerede `DEVKITPPC`, men ikke dets binmappe i `PATH`. Workflowen eksporterer nu `/opt/devkitpro/devkitPPC/bin` og `/opt/devkitpro/tools/bin` før versionskontrollen. `actions/checkout` er samtidig opgraderet fra v4 til v5 efter runnerens Node20advarsel.
 
-Resultatet fra den rettede containerkørsel afventer CIkørslen og registreres her efter afslutning.
+Den efterfølgende kørsel `52587280913` gennemførte kompilering, WBFSkomposition og alle indlejrede valideringer. Den afsluttende sammenligning fejlede kun for DOL og konceptWBFS:
+
+- Fremstillet DOL: `47213fe7f9288ce2c4ee0be0478de7474abf672f77bde6eb523bac434325e524`; kendt vellykket DOL: `7167a28d8936b344215c51d620793dfd119d55bb1ed497211be86210f204261e`.
+- Fremstillet konceptWBFS: `3e5e91ad453cfc44bb80dbdf68cfad2e0991d9f3cfe5b6bb4781555b724dd871`; kendt vellykket WBFS: `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3`.
+- `kontrol`, `original` og `direkte-pal` var byteidentiske med de versionsstyrede artefakter.
+
+Loggen viste disse afvigelser fra scriptets fastlåste pakker: `newlib 4.6.0.20260123-1` mod `-4`, `crtls 2.0.0-1` mod `2.1.0-1`, `general-tools 1.4.4-1` mod `1.3.1-1` og `libogc 3.0.1-1` mod `3.0.4-1`. Binutils, GCC, rules og gamecube-tools matchede. Det enkelte pakkes bidrag til hashforskellen er ikke isoleret. De kendte artefakter er ikke erstattet.
+
+Den nuværende kandidat er det officielle image `devkitpro/devkitppc:20260503` fastlåst til manifestdigest `sha256:44cb1a920e1ec3ec7c06767493c3b85f8d643d6137cc4661f0201895ac6e4967`. Det er valgt, fordi `libogc v3.0.4` har commit `20d90e944b83c8991538e88b00b1e5f309428e85` dateret 23. februar 2026, efter januarimaget. Kandidatens fulde versionsæt og artefakthashes afventer CIkørslen.
