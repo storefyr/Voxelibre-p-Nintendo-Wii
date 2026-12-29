@@ -1,0 +1,38 @@
+name: Byg og valider WBFS
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  byg:
+    name: Fuld bygning og artefaktkontrol
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Hent depot
+        uses: actions/checkout@v4
+
+      - name: Installer zstd
+        run: |
+          if ! command -v zstd >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y zstd
+          fi
+
+      - name: Bevar forventede kontrolsummer
+        run: cp artefakter/SHA256SUMS "$RUNNER_TEMP/forventet-SHA256SUMS"
+
+      - name: Byg alle artefakter
+        run: ./scripts/byg_konceptbevis.sh
+
+      - name: Sammenlign med versionsstyrede artefakter
+        run: |
+          (cd artefakter && sha256sum -c "$RUNNER_TEMP/forventet-SHA256SUMS")
+          git diff --exit-code -- artefakter

@@ -2,7 +2,7 @@
 
 ## Formål og afgrænsning
 
-Dette notat samler den skrivebeskyttede kildeanalyse af startkæden for de egne WBFSfiler. Formålet er at undgå en tilfældig kombinationsændring af IOS, region, ticket, apploader og WBFSgeometri. Common keyindekset, den egne apploader og den egne BI2 er bekræftet i discmiljøet. En generel rodårsag og den installerede cIOSopførsel er stadig ikke bevist. Standardbygningen er opdateret til den observerede konfiguration, men byteidentitet med destinationsfilen afventer en skrivebeskyttet aflæsning.
+Dette notat samler den skrivebeskyttede kildeanalyse af startkæden for de egne WBFSfiler. Formålet er at undgå en tilfældig kombinationsændring af IOS, region, ticket, apploader og WBFSgeometri. Common keyindekset, den egne apploader og den egne BI2 er bekræftet i discmiljøet. En generel rodårsag og den installerede cIOSopførsel er stadig ikke bevist. Standardbygningen er opdateret til den observerede konfiguration, og den skrivebeskyttede aflæsning har bekræftet byteidentitet med destinationsfilen.
 
 Den løse DOL og WBFSstarten er to forskellige prøver. Den tidligere løse DOL virkede gennem USBLoader GXs Homebrew Launcher, og den præcise nye DOL meldtes efterfølgende med `Sekunder stiger.` De oprindelige egne WBFSvarianter fejlede derimod fra spiloversigten med sort skærm og frysning. Testen med kommerciel referenceapploader og oprindelig BI2 gav samme resultat. Den efterfølgende test, som også udskiftede BI2 med den kommercielle referenceBI2, gav `Sort skærm igen, frosset Wii`. Den efterfølgende TMDtest med IOS 53 og nøgleindeks `151` fejlede også. Common keytesten ændrede derefter kun nøgleindekset til `0` og WITs to afledte maskebyte. Meldingen `ekunder` stiger fortolkes som `Sekunder` stiger. Apploadertesten udskiftede derefter kun referenceapploaderen med den egne version og meldte **Stigende** `Sekunder`. BI2testen udskiftede til sidst kun referenceBI2 med den egne version og meldte **Stigende sekunder**. Dermed virkede både den egne apploader og den egne BI2 i discmiljøet med IOS 53 og nøgleindeks `0`. HOMEfejlen efter den tidligere løse DOL holdes adskilt fra dette spor.
 
@@ -171,7 +171,7 @@ Den generelle apploaderdokumentation beskriver en anden kæde. Først læses de 
 
 Destinationsprøven med kommerciel referenceapploader og den oprindelige BI2 gav sort skærm og frysning. Den efterfølgende isolerede test beholdte netop denne apploader og udskiftede kun BI2 med den kommercielle referenceBI2. Resultatet var `Sort skærm igen, frosset Wii`. Apploader/BI2parret er dermed ikke tilstrækkeligt, og ingen af de to tests skal gentages. Resultatet udelukker ikke ticket, TMD, `common_key_index`, cIOS eller DOLens discmiljø.
 
-Den senere test med den allerede vellykkede egne apploader udskiftede kun referenceBI2 med den egne BI2. Destinationsmeldingen var **Stigende sekunder**. Den egne BI2 er dermed også bekræftet i discmiljøet for kombinationen med egen DOL, IOS 53 og nøgleindeks `0`. Testfilens faktiske SHA256 og sikkerhedskopisti er endnu ikke aflæst.
+Den senere test med den allerede vellykkede egne apploader udskiftede kun referenceBI2 med den egne BI2. Destinationsmeldingen var **Stigende sekunder**. Den egne BI2 er dermed også bekræftet i discmiljøet for kombinationen med egen DOL, IOS 53 og nøgleindeks `0`. Den efterfølgende aflæsning bekræftede testfilens SHA256 som `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3` og sikkerhedskopien som `wbfs/kontrol-backup-VIUQ2B`.
 
 ## DOLinitialisering og loaderens rettelser
 
@@ -195,7 +195,7 @@ BI2testen brugte scriptcommit `73ea96873d95a404fa60261c66436e8f1e2f8eb3` og udsk
 
 Scriptkontrollen viser samtidig, at originalens ticket kun afviger ved de dokumenterede nøglebyte, og at TMDen stammer fra den åbne original. Den vellykkede konfiguration kan derfor genskabes uden kommercielle referencefiler. Standardbygningen udfører nu IOSændringen og nøgleændringen direkte på den åbne basis. Den nye kandidat har SHA256 `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3` og kun seks ændrede byte i `ticket.bin` og `tmd.bin`.
 
-Næste handling er den skrivebeskyttede aflæsning med `scripts/aflaes_egen_bi2_resultat_usb.sh`. Den skal bekræfte destinationsfilens faktiske SHA256 og sikkerhedskopisti, før byteidentitet med standardkandidaten registreres. Ved afvigelse skal hele uddata bevares, og ingen installation må foretages ud fra en gættet årsag. Den faktiske cIOSopførsel er stadig ikke målt. Valideringsgrænserne findes i [KONTROL.md](KONTROL.md), og testresultaterne findes i [VALIDERING.md](VALIDERING.md).
+Den skrivebeskyttede aflæsning med `scripts/aflaes_egen_bi2_resultat_usb.sh` har bekræftet destinationsfilens SHA256 som `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3` og sikkerhedskopien som `wbfs/kontrol-backup-VIUQ2B`. Metadata matcher den aktuelle fil, så standardgengivelsen er bekræftet uden en ny destinationsprøve. Konceptbeviset kan derfor bruges som basis for den videre Voxelibreplanlægning. Den faktiske cIOSopførsel er stadig ikke målt. Valideringsgrænserne findes i [KONTROL.md](KONTROL.md), og testresultaterne findes i [VALIDERING.md](VALIDERING.md).
 
 ## Separat HOMEspor
 

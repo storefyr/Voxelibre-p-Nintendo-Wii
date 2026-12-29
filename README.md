@@ -4,7 +4,7 @@
 
 Dette depot undersøger hypotesen om, at et egenudviklet program til Wii kan fremstilles som en WBFSfil og startes på en Nintendo Wii PAL med USBLoader GX fra en USBlagerpind.
 
-Det endelige sigte er stadig `Voxelibre.wbfs`, men Voxelibre bygges først videre på, når konceptbeviset har vist det ønskede fænomen på destinationsmaskinellen.
+Det endelige sigte er stadig `Voxelibre.wbfs`. Konceptbeviset har nu vist det ønskede fænomen på destinationsmaskinellen, og standardartefakten er bekræftet byteidentisk med den afprøvede fil. Voxelibre kan derfor planlægges på den bekræftede basis.
 
 ## Status
 
@@ -42,25 +42,29 @@ Scriptcommit `fe95b8f890e0a3da5a9953506114f97697014807` udskiftede kun common ke
 
 Scriptcommit `73ea96873d95a404fa60261c66436e8f1e2f8eb3` udskiftede kun apploadertestens referenceBI2 med den egne version og bevarede den egne apploader, IOS 53, nøgleindeks `0`, DOL, ticket og øvrige kontrollerede metadata. Den nonstokastiske instans rapporterede efterfølgende **Stigende sekunder** fra spiloversigten. Den egne apploader og den egne BI2 fungerer dermed sammen i discmiljøet for netop denne kombination.
 
-Destinationsmeldingen oplyste ikke testfilens faktiske SHA256, sikkerhedskopistien eller den præcise sidste skærmlinje. De værdier skal aflæses, før byteidentitet kan registreres. Den vellykkede fil skal bevares, og de gamle testscripts skal ikke køres igen.
+Den efterfølgende skrivebeskyttede aflæsning bekræftede testfilens SHA256 som `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3` og sikkerhedskopien som `wbfs/kontrol-backup-VIUQ2B`. Mappens basis er apploadertesten med SHA256 `741c32fce31e824d91f73f0165a71e2f92af834ace2a8ca04d2dd0fe455e376e`, og testmetadata matcher den aktuelle fil. Den præcise sidste skærmlinje er ikke oplyst. Den vellykkede fil skal bevares, og de gamle testscripts skal ikke køres igen.
 
 ## Standardbygning uden kommercielle referencefiler
 
 Scriptkontrollen viser, at ticket og TMD stammer fra den åbne original. Standardbygningen genskaber derfor den vellykkede konfiguration ved at ændre IOS 21 til IOS 53 og `common_key_index` fra `151` til `0`. Den egne DOL, apploader, BI2, FST, certifikat, DiscID og region bevares.
 
-Den nye standardkandidat har SHA256 `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3`. Den afviger kun fra den tidligere åbne basis ved seks byte i `ticket.bin` og `tmd.bin`. Samme slutsum fremkom i den tidligere syntetiske validering, fordi slutindholdet er det samme. Den faktiske destinationsfil skal stadig aflæses, før byteidentitet med destinationsprøven kan hævdes.
+Den nye standardartefakt har SHA256 `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3`. Den afviger kun fra den tidligere åbne basis ved seks byte i `ticket.bin` og `tmd.bin`. Samme slutsum fremkom i den tidligere syntetiske validering, fordi slutindholdet er det samme. Den skrivebeskyttede destinationsaflæsning har nu bekræftet, at standardartefakten er byteidentisk med den vellykkede fil.
 
 Det skrivebeskyttede script `scripts/aflaes_egen_bi2_resultat_usb.sh` sammenligner USBfilen med standardkandidaten og viser BI2sikkerhedskopiens metadata uden at ændre noget. Vejledningen findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
 
-## Bygning
+## Bygning på GitHub Actions
 
-Krav er Linux x86_64 samt `curl`, `tar`, `zstd`, `python3`, `make` og `sha256sum`. Rodrettigheder er ikke nødvendige.
+Alle bygninger køres på GitHub Actions med [.github/workflows/byg.yml](.github/workflows/byg.yml). Workflowen startes ved PRændringer, push til `main` og manuel start. Der skal ikke køres en bygning på den nonstokastiske instans’ maskinel.
+
+Workflowen bevarer de versionsstyrede kontrolsummer og udfører derefter:
 
 ```bash
 ./scripts/byg_konceptbevis.sh
 ```
 
-Byggescriptet henter fastlåste værktøjer ved første kørsel, kontrollerer alle hentede filer med SHA256, bygger alle fire WBFSfiler og validerer resultaterne. Konceptfilen bygges først som den åbne IOS 21basis og derefter med IOS 53 og nøgleindeks `0`. Validatoren kræver, at DOL, apploader, BI2, FST, certifikat, DiscID og region bevares, og at kun de dokumenterede metadatafelter ændres. Værktøjer og mellemfiler lægges under `.bygning/`.
+Byggescriptet henter fastlåste værktøjer, kontrollerer alle hentede filer med SHA256, bygger alle fire WBFSfiler og validerer resultaterne. Konceptfilen bygges først som den åbne IOS 21basis og derefter med IOS 53 og nøgleindeks `0`. Validatoren kræver, at DOL, apploader, BI2, FST, certifikat, DiscID og region bevares, og at kun de dokumenterede metadatafelter ændres.
+
+Efter bygningen sammenligner workflowen alle fremstillede artefakter med de bevarede kontrolsummer og kræver en tom gitdiff for `artefakter`.
 
 Resultater:
 
@@ -71,26 +75,7 @@ Resultater:
 - `artefakter/direkte-pal [TMPLTP].wbfs`
 - `artefakter/SHA256SUMS`
 
-Artefakterne er også versionsstyrede, så færdige WBFSfiler kan hentes uden en lokal bygning. Den aktuelle standardkandidat er valideret med to artefaktbygninger uden kompilering. En fuld bygning inklusive kompilering stoppede ved HTTP 403 fra værten for devkitPro og er ikke dokumenteret som bestået for denne ændring.
-
-## Automatisk USBkopiering
-
-Efter montering af USBlagerpinden kan bygning og kopiering samles i én kommando:
-
-```bash
-./scripts/byg_konceptbevis.sh --usb-sti /mnt/usb
-```
-
-Destinationsstierne bliver:
-
-```text
-wbfs/konceptbevis [KBPP01].wbfs
-wbfs/kontrol [KBCP01].wbfs
-wbfs/original [TMPLTP].wbfs
-wbfs/direkte-pal [TMPLTP].wbfs
-```
-
-En eksisterende og afvigende destinationsfil overskrives ikke. Kopierne sammenlignes bagefter med de validerede artefakter. Den vellykkede BI2testfil skal først aflæses med det skrivebeskyttede script i [KONTROL.md](KONTROL.md), så en afvigende destinationsfil ikke erstattes utilsigtet.
+Artefakterne er også versionsstyrede, så færdige WBFSfiler kan hentes fra GitHub uden en lokal bygning. Den aktuelle standardartefakt er valideret med to artefaktbygninger uden kompilering. Den fulde kompilering kontrolleres nu af GitHub Actions, og resultatet registreres i [VALIDERING.md](VALIDERING.md) efter kørslen.
 
 ## Succeskriterium for det fulde konceptbevis
 

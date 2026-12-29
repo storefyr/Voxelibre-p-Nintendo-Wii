@@ -329,7 +329,7 @@ Følgende åbne kontroller er bestået:
 - Forventede Pythonfejl vises som korte danske meddelelser, som begynder med `Stop:`, uden Pythontraceback. `bash -n`, begge indlejrede Pythonblokke, artefakternes SHA256SUMS, `git diff --check` samt sprogkontrol, stedordskontrol og terminologkontrol bestod. Shellcheck er ikke installeret og blev ikke kørt.
 - RawURLen var byteidentisk med scriptfilen. Rawscriptet gennemførte en frisk åben syntetisk test og genoprettelse med almindelig WIThentning, syntetiske ekstra argumenter og ingen testdublet. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under den lokale validering.
 
-Den nonstokastiske instans rapporterede efterfølgende **Stigende sekunder** fra USBLoader GXs spiloversigt. Den egne apploader og den egne BI2 virkede dermed sammen med den egne DOL, IOS 53 og nøgleindeks `0`. Begge kommercielle referencekomponenter er fjernet for netop denne kombination. Destinationsmeldingen oplyste ikke testfilens faktiske SHA256, sikkerhedskopistien eller den præcise sidste skærmlinje. De værdier registreres ikke som gættede oplysninger. Ingen kommerciel donorfil er versionsstyret. Den skrivebeskyttede aflæsning og standardgengivelsen er beskrevet nedenfor og i [KONTROL.md](KONTROL.md).
+Den nonstokastiske instans rapporterede efterfølgende **Stigende sekunder** fra USBLoader GXs spiloversigt. Den egne apploader og den egne BI2 virkede dermed sammen med den egne DOL, IOS 53 og nøgleindeks `0`. Begge kommercielle referencekomponenter er fjernet for netop denne kombination. Den præcise sidste skærmlinje er ikke oplyst. Den efterfølgende skrivebeskyttede aflæsning bekræftede testfilens identitet og standardgengivelsen som dokumenteret nedenfor. Ingen kommerciel donorfil er versionsstyret.
 
 ## Standardgengivelse efter vellykket egen BI2start
 
@@ -364,7 +364,7 @@ Følgende kontroller bestod for begge bygninger:
 - Den faktiske forskel fra IOS 21basis var kun `ticket.bin` ved `0x1f1`, `0x24c..0x24d` og `tmd.bin` ved `0x18b`, `0x19a..0x19b`. `boot.bin` og `h3.bin` var uændrede.
 - Standardkandidatens størrelse var 6.291.456 byte og SHA256 `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3`.
 
-Samme slutsum som i den tidligere syntetiske BI2test er dermed reproduceret direkte fra den versionsstyrede åbne basis. Det forklarer den fælles værdi, men erstatter ikke aflæsningen af den faktiske destinationsfil.
+Samme slutsum som i den tidligere syntetiske BI2test er dermed reproduceret direkte fra den versionsstyrede åbne basis. Den efterfølgende destinationsaflæsning bekræftede, at den reproducerede artefakt er byteidentisk med den faktiske vellykkede fil.
 
 Fire negative kontroller bestod: ændret egen BI2, ændret ticket title key, ændret TMDsignatur og forkert forventet IOS blev alle afvist. `bash -n`, Pythonsyntakskontrol, artefakternes SHA256SUMS og `git diff --check` bestod. Shellcheck er ikke installeret og blev ikke kørt.
 
@@ -372,4 +372,16 @@ Fire negative kontroller bestod: ændret egen BI2, ændret ticket title key, æn
 
 `scripts/aflaes_egen_bi2_resultat_usb.sh` kræver filstørrelsen 6.291.456 byte før hashing, sammenligner den aktuelle konceptfil med standardkandidaten og viser BI2sikkerhedskopiernes basis- og testkontrolsummer. Scriptet ændrer ingen filer og kontrolsummerer ingen store fremmede WBFSfiler.
 
-Lokale kontroller bestod for en matchende kandidat, en afvigende fil og en fil på 6.291.457 byte. Den forkerte størrelse stoppede før kontrolsumberegning. Destinationsaflæsningen afventer kørsel mod den monterede USBlagerpind. Først derefter kan den faktiske testsum, sikkerhedskopisti og byteidentitet med standardkandidaten registreres.
+Lokale kontroller bestod for en matchende kandidat, en afvigende fil og en fil på 6.291.457 byte. Den forkerte størrelse stoppede før kontrolsumberegning. RawURLen ved commit `9624c3a1b8c8b26f652e82af2af87552715e3293` blev også kontrolleret byteidentisk og bestod en frisk syntetisk aflæsningstest.
+
+Den faktiske destinationsaflæsning er nu gennemført mod `/run/media/cric/WII`. Den aktuelle fil og standardkandidaten har begge SHA256 `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3`. Sikkerhedskopien er `/run/media/cric/WII/wbfs/kontrol-backup-VIUQ2B` med basis SHA256 `741c32fce31e824d91f73f0165a71e2f92af834ace2a8ca04d2dd0fe455e376e` og samme test SHA256 som den aktuelle fil. Scriptet meldte, at metadata matcher den aktuelle fil, og at ingen filer blev ændret.
+
+Standardgengivelsen er derfor bekræftet. Den åbne standardartefakt er byteidentisk med den fil, som gav stigende sekunder på Wii, og ingen ny destinationsprøve er nødvendig for at dokumentere dette resultat.
+
+## Bygning på GitHub Actions
+
+Alle nye bygninger køres på GitHub Actions med `.github/workflows/byg.yml`. Workflowen startes ved PRændringer, push til `main` og manuel start. Der køres ingen bygning på den nonstokastiske instans’ maskinel.
+
+Workflowen bevarer `artefakter/SHA256SUMS` før bygningen, installerer `zstd` hvis kommandoen mangler og kører `./scripts/byg_konceptbevis.sh` på `ubuntu-latest`. Derefter kontrolleres alle fem artefakter mod de bevarede kontrolsummer, og `git diff --exit-code -- artefakter` kræver, at de versionsstyrede filer er uændrede. Der uploades eller offentliggøres ingen pakker.
+
+Det første resultat fra workflowen afventer CIkørslen og registreres her efter afslutning.

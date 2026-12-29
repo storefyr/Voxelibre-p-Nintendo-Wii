@@ -6,7 +6,7 @@ Den nonstokastiske instans rapporterede **Stigende sekunder** efter start af `ko
 
 Resultatet viser, at netop denne kombination kan starte i discmiljøet og køre DOLens tælleløkke. De to kommercielle referencekomponenter, apploader og BI2, er dermed fjernet for den testede konfiguration. Den installerede cIOSopførsel er stadig ikke målt. HOMEfejlen med den røde kant er et separat spor.
 
-Destinationsmeldingen indeholdt ikke testfilens faktiske SHA256, sikkerhedskopistien eller den præcise sidste skærmlinje. Disse værdier registreres ikke som gættede oplysninger. Den gamle BI2kommando, apploaderscriptet, common keyscriptet og ældre tests skal ikke køres igen. Den vellykkede fil skal ikke genoprettes eller overskrives før den skrivebeskyttede aflæsning.
+Den efterfølgende skrivebeskyttede aflæsning bekræftede testfilens SHA256 som `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3` og sikkerhedskopien som `wbfs/kontrol-backup-VIUQ2B`. Mappens basis SHA256 er `741c32fce31e824d91f73f0165a71e2f92af834ace2a8ca04d2dd0fe455e376e`, og testmetadata matcher den aktuelle fil. Den præcise sidste skærmlinje er ikke oplyst. Den gamle BI2kommando, apploaderscriptet, common keyscriptet og ældre tests skal ikke køres igen. Den vellykkede fil skal bevares.
 
 ## Åben oprindelse og standardkandidat
 
@@ -20,37 +20,41 @@ Den egne DOL, apploader, BI2, FST, certifikat, DiscID og region bevares. DATAoff
 | Fil | SHA256 | IOS | Nøgleindeks |
 | --- | --- | --- | --- |
 | Tidligere åben basis | `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765` | 21 | 151 |
-| Ny standardkandidat | `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3` | 53 | 0 |
+| Bekræftet standardartefakt | `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3` | 53 | 0 |
 
 Standardkandidaten fylder 6.291.456 byte og afviger kun fra den tidligere basis ved disse seks byte:
 
 - `ticket.bin`: `0x1f1`, `0x24c..0x24d`.
 - `tmd.bin`: `0x18b`, `0x19a..0x19b`.
 
-Samme slutsum fremkom i den tidligere syntetiske BI2validering, fordi begge forløb ender med de samme åbne komponenter og metadata. Summen er stadig ikke registreret som destinationsfilens faktiske værdi, før aflæsningen bekræfter byteidentiteten.
+Samme slutsum fremkom i den tidligere syntetiske BI2validering, fordi begge forløb ender med de samme åbne komponenter og metadata. Destinationsaflæsningen har nu bekræftet, at netop denne standardartefakt er byteidentisk med den vellykkede fil.
 
-## Skrivebeskyttet aflæsning
+## Gennemført skrivebeskyttet aflæsning
 
-Montér USBlagerpinden, og kør fra depotroden:
+`scripts/aflaes_egen_bi2_resultat_usb.sh` blev kørt mod `/run/media/cric/WII` fra rawURLen ved commit `9624c3a1b8c8b26f652e82af2af87552715e3293`. Det relevante resultat var:
 
-```bash
-bash scripts/aflaes_egen_bi2_resultat_usb.sh /run/media/cric/WII
+```text
+Aktuel SHA256: aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3
+Standardkandidatens SHA256: aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3
+Sammenligning: Den aktuelle fil er byteidentisk med standardkandidaten.
+BI2sikkerhedskopi: /run/media/cric/WII/wbfs/kontrol-backup-VIUQ2B
+  Basis SHA256: 741c32fce31e824d91f73f0165a71e2f92af834ace2a8ca04d2dd0fe455e376e
+  Test SHA256: aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3
+  Metadata matcher den aktuelle fil.
 ```
 
-Hvis monteringsstien er en anden, erstattes kun det sidste argument med den faktiske rodsti. Scriptet:
-
-1. Kræver den kendte filstørrelse på 6.291.456 byte før kontrolsumberegning.
-2. Kontrolsummerer kun `wbfs/konceptbevis [KBPP01].wbfs` og de små metadatafiler.
-3. Sammenligner den aktuelle fil med standardkandidaten.
-4. Viser BI2sikkerhedskopisti samt basis- og testkontrolsummer.
-5. Ændrer ingen filer og kontrolsummerer ingen store fremmede WBFSfiler.
-
-Hvis uddata siger, at den aktuelle fil er byteidentisk med standardkandidaten, og at metadata matcher den aktuelle fil, er standardgengivelsen bekræftet uden en ny destinationsprøve. Resultatet og sikkerhedskopistien kan derefter registreres. Hvis filen afviger, eller metadata ikke matcher, skal hele uddata rapporteres før en installation eller ny destinationsprøve planlægges.
+Standardgengivelsen er dermed bekræftet uden en ny destinationsprøve. WBFShypotesen er teknisk realiseret, og den åbne standardartefakt kan bruges som basis for den videre Voxelibreplanlægning. Aflæsningen ændrede ingen filer.
 
 ## Valideringsgrænse
 
 To uafhængige artefaktbygninger uden kompilering gav byteidentiske resultater med den fastlåste WITversion og de officielle skabeloner. Den versionsstyrede DOL blev brugt uændret. IOS 21basis og de tre kontrolartefakter var byteidentiske med de tidligere artefakter. WITverifikation, udpakning, metadatakontrol og fire negative validatorkontroller bestod.
 
-En fuld bygning inklusive kompilering stoppede før artefaktændring, fordi `pkg.devkitpro.org` gav HTTP 403 for den første pakke fra devkitPro. Den fulde bygning er derfor ikke dokumenteret som bestået for denne ændring. Shellcheck er ikke installeret og blev ikke kørt. Der er ingen konfigurerede GitHub Actionsworkflows.
+Den tidligere lokale bygning inklusive kompilering stoppede før artefaktændring, fordi `pkg.devkitpro.org` gav HTTP 403 for den første pakke fra devkitPro. Den hændelse er kun historik og ikke en del af den nuværende arbejdsgang. Shellcheck er ikke installeret og blev ikke kørt.
 
-Den fulde validering findes i [VALIDERING.md](VALIDERING.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
+## Bygning på GitHub Actions
+
+Alle nye bygninger køres på GitHub Actions med [.github/workflows/byg.yml](.github/workflows/byg.yml). Workflowen startes ved PRændringer, push til `main` og manuel start. Der skal ikke køres byggekommandoer på den nonstokastiske instans’ maskinel.
+
+Før bygningen bevarer workflowen de versionsstyrede kontrolsummer. Den installerer kun `zstd`, hvis kommandoen mangler på GitHubværten, kører `./scripts/byg_konceptbevis.sh` og sammenligner derefter alle fem artefakter med de bevarede kontrolsummer. En afvigende artefakt eller gitdiff stopper workflowen med fejl. Der uploades eller offentliggøres ingen pakker.
+
+Det første resultat fra den nye workflow registreres efter CIkørslen. Den fulde validering findes i [VALIDERING.md](VALIDERING.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
