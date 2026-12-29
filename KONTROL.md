@@ -25,6 +25,14 @@ Fra en lokal klon af projektet:
 
 Erstat hele stien med den faktiske sti til WBFSfilen. Filnavnet kan indeholde mellemrum og skal derfor stå i anførselstegn. Scriptet skal ikke have roden af USBdrevet som argument, men selve WBFSfilen.
 
+Uden en lokal klon kan aflæsningen køres som én kommando:
+
+```bash
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/b332261eb0f23d085ab0d640b99fb806a7ba1426/scripts/aflaes_reference_metadata.sh' | bash -s -- "/sti/til/virkende-spil.wbfs"
+```
+
+Commit-SHAen er fastlåst, så rawURLen ikke ændrer indhold ved senere overførsler. Erstat kun stiargumentet med den faktiske WBFSfil.
+
 Scriptet udfører automatisk følgende:
 
 1. Opretter en entydig midlertidig mappe under `/tmp`.
