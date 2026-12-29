@@ -185,11 +185,13 @@ Referenceapploaderen med oprindelig BI2, referenceapploaderen med referenceBI2 o
 
 Den faktiske TMDtest har SHA256 `685c1ab1efa2ac7597eb02869f7b3fd57f3ebc1e9df5112ab99490c7d2628dd1`, og den vellykkede common keytest har SHA256 `392c603b0f817ce5345e36c5e52979c5f471fce0bfd3cf2d8054f83b4d44621a`. Common keysikkerhedskopien er `wbfs/kontrol-backup-2RJi65`. Nøgleindeksændringen er den observerede forskel fra den fejlede TMDtest, men resultatet beviser ikke en generel rodårsag eller en fuldt uafhængig åben startkæde.
 
-Næste isolerede variabel er apploaderen. Scriptcommit `fe95b8f890e0a3da5a9953506114f97697014807` kræver den præcise common keykontrolsum og udskifter kun referenceapploaderen med den egne version med SHA256 `85cfe6cc33dbab76baa3164efa14c125a820c6f4de5332fd1a5f5cd6cba4dea4`. ReferenceBI2, IOS 53, nøgleindeks `0`, egen DOL, ticket og øvrige kontrollerede metadata bevares. Testen undersøger, om den tidligere apploaderfejl skyldtes den daværende nøgleblokering.
+Apploadertesten udskiftede derefter kun referenceapploaderen med den egne version med SHA256 `85cfe6cc33dbab76baa3164efa14c125a820c6f4de5332fd1a5f5cd6cba4dea4`. ReferenceBI2, IOS 53, nøgleindeks `0`, egen DOL, ticket og øvrige kontrollerede metadata blev bevaret. Den nonstokastiske instans rapporterede **Stigende** `Sekunder`.
 
-Kun afledte felter i `boot.bin`, `tmd.bin` og `h3.bin` må ændres ud over apploaderen. BI2, DOL, ticket, FST, certifikat, DiscID og region skal forblive byteidentiske. DATAoffset `0xf800000`, nøgleindeks `0` og IOS 53 skal bevares. Referenceapploader og referenceBI2 må ikke begge udskiftes i samme test.
+Den egne apploader og DOLens tælleløkke virkede dermed i discmiljøet. Den kommercielle apploaderafhængighed er fjernet for denne kombination. Apploadertestens faktiske SHA256, sikkerhedskopisti og præcise sidste skærmlinje er endnu ikke rapporteret og må ikke gættes. Den syntetiske sum `88fc62c6e7b8544f71bf3f6341a0a9d3938bceb9f3da9e8e24cde94fdf357981` tilhører ikke destinationsfilen.
 
-Stigende `Sekunder` fjerner kun apploaderafhængigheden og gør egen BI2 til næste isolerede spor. Ingen tekst kræver genoprettelse af common keytesten før en ny kontrol, så ændringerne ikke stables. Den faktiske cIOSopførsel er stadig ikke målt. Den præcise kommando og valideringsgrænserne findes i [KONTROL.md](KONTROL.md), og de åbne testresultater findes i [VALIDERING.md](VALIDERING.md).
+Næste isolerede variabel er BI2. Først skal den aktuelle apploadertest identificeres entydigt. Derefter kan en kontrol udskifte kun referenceBI2 med SHA256 `e43ff23c01e65a86f82488345ca8aadabd8357d0dbeb83cf915c7d11b114dd9c` med den egne BI2 med SHA256 `681f04e354ca7a27c2f0ca4f05e51764d7224a5738a76122badef65cbd3b11d6`. Den egne apploader, IOS 53, nøgleindeks `0`, egen DOL, ticket og øvrige kontrollerede metadata skal bevares. Apploader og BI2 må ikke ændres samtidigt.
+
+Den aktuelle fil skal bevares uden genoprettelse eller overskrivning. Ingen ny destinationskommando er udstedt endnu. ReferenceBI2 er den tilbageværende kommercielle referencekomponent, og den faktiske cIOSopførsel er stadig ikke målt. Den aktuelle fremgangsmåde findes i [KONTROL.md](KONTROL.md), og testresultaterne findes i [VALIDERING.md](VALIDERING.md).
 
 ## Separat HOMEspor
 

@@ -8,11 +8,11 @@ Det endelige sigte er stadig `Voxelibre.wbfs`, men Voxelibre bygges først vider
 
 ## Status
 
-De tidlige udgaver af `konceptbevis [KBPP01].wbfs` kunne vælges i USBLoader GX, men START gav sort skærm og frysning. USBkopiens SHA256 matchede artefakten. Den seneste common keytest med nøgleindeks `0` meldtes derimod med stigende sekundtæller, som dokumenteret nedenfor.
+De tidlige udgaver af `konceptbevis [KBPP01].wbfs` kunne vælges i USBLoader GX, men START gav sort skærm og frysning. USBkopiens SHA256 matchede artefakten. Den seneste test med egen apploader meldtes derimod med **Stigende** `Sekunder`, som dokumenteret nedenfor.
 
 Den løse `/konceptbevis/boot.dol` på 315.008 byte virkede gennem USBLoader GX’ Homebrew Launcher med tekst og sekunderæller. Det dokumenterer DOLfilen og PALvideoinitialiseringen, men ikke WBFSstarten. Efter HOME opstod sort skærm med en bred rød kant uden tekst og frysning. Årsagen til HOMEfejlen er ikke fastlagt.
 
-Den præcise nye DOL på 315.072 byte med SHA256 `7167a28d8936b344215c51d620793dfd119d55bb1ed497211be86210f204261e` startede først gennem Homebrew Launcher og meldtes med `Sekunder stiger.` Den efterfølgende common keytest har senere vist tælleløkken i discmiljøet for en bestemt kombination med nøgleindeks `0`, IOS 53 og kommercielle referencekomponenter.
+Den præcise nye DOL på 315.072 byte med SHA256 `7167a28d8936b344215c51d620793dfd119d55bb1ed497211be86210f204261e` startede først gennem Homebrew Launcher og meldtes med `Sekunder stiger.` Common keytesten og den efterfølgende apploadertest har senere vist tælleløkken i discmiljøet. Den seneste test bruger egen apploader og stadig kommerciel referenceBI2 med nøgleindeks `0` og IOS 53.
 
 Også `kontrol [KBCP01].wbfs` med skabelonens originale `main.dol` gav sort skærm og frysning fra spiloversigten. Den efterfølgende `original [TMPLTP].wbfs` gav samme resultat.
 
@@ -34,21 +34,15 @@ TMDtesten med SHA256 `685c1ab1efa2ac7597eb02869f7b3fd57f3ebc1e9df5112ab99490c7d2
 
 Common keytesten byggede videre på TMDtesten og ændrede kun `common_key_index` fra `151` til `0` samt WITs to afledte maskebyte. Den faktiske testfil har SHA256 `392c603b0f817ce5345e36c5e52979c5f471fce0bfd3cf2d8054f83b4d44621a`, og sikkerhedskopien ligger i `wbfs/kontrol-backup-2RJi65`. Den rapporterede stigende sekundtæller viser WBFSstart for netop kombinationen af nøgleindeks `0`, IOS 53, referenceapploader, referenceBI2 og egen DOL.
 
-## Næste kontrol med egen apploader
+## Gennemført kontrol med egen apploader
 
-Næste test udskifter kun referenceapploaderen med den egne version og bevarer referenceBI2, IOS 53, nøgleindeks `0`, DOL, ticket og øvrige kontrollerede metadata. Når USBlagerpinden er monteret som `/run/media/cric/WII`, køres:
+Scriptcommit `fe95b8f890e0a3da5a9953506114f97697014807` udskiftede kun common keytestens referenceapploader med den egne version med SHA256 `85cfe6cc33dbab76baa3164efa14c125a820c6f4de5332fd1a5f5cd6cba4dea4`. ReferenceBI2, IOS 53, nøgleindeks `0`, egen DOL, ticket og øvrige kontrollerede metadata blev bevaret.
 
-```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/fe95b8f890e0a3da5a9953506114f97697014807/scripts/klargor_egen_apploader_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
-```
+Den nonstokastiske instans rapporterede **Stigende** `Sekunder`. Den egne apploader og DOLens tælleløkke virkede dermed i discmiljøet. Den kommercielle apploaderafhængighed er fjernet for denne kombination, men referenceBI2 indgår stadig.
 
-Destinationsfilen skal stadig have den præcise common keykontrolsum `392c603b0f817ce5345e36c5e52979c5f471fce0bfd3cf2d8054f83b4d44621a`. Den må ikke genoprettes eller erstattes, og common keyscriptet eller ældre tests skal ikke køres igen. Der må ikke tilføjes syntetiske kontrolsummer.
+Den aktuelle `wbfs/konceptbevis [KBPP01].wbfs` skal bevares uden genoprettelse eller overskrivning. Apploaderscriptet, common keyscriptet og ældre tests skal ikke køres igen. Testens faktiske SHA256, sikkerhedskopisti og præcise sidste skærmlinje er endnu ikke rapporteret. Den syntetiske sum `88fc62c6e7b8544f71bf3f6341a0a9d3938bceb9f3da9e8e24cde94fdf357981` er ikke den kommercielle testfils kontrolsum.
 
-Efter sikker afmontering startes `konceptbevis [KBPP01].wbfs` fra USBLoader GXs **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Tryk på START og undlad HOME. Rapportér den sidste synlige linje, om `Sekunder` stiger, `Egen apploadertestens SHA256` og sikkerhedskopistien.
-
-Stigende `Sekunder` viser, at den egne apploader fungerer med referenceBI2, IOS 53 og nøgleindeks `0`. Kun apploaderafhængigheden er dermed fjernet. Ingen tekst betyder, at common keytesten skal genoprettes før en ny isoleret kontrol. ReferenceBI2 indgår stadig i begge udfald.
-
-Scriptcommit `fe95b8f890e0a3da5a9953506114f97697014807` er valideret med åbne syntetiske filer, negative stop og genoprettelse. Den syntetiske testsum `88fc62c6e7b8544f71bf3f6341a0a9d3938bceb9f3da9e8e24cde94fdf357981` er ikke den kommercielle testfils kontrolsum. Standardkommandoen er ikke kørt mod en kommerciel fil under den lokale validering. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
+Næste kontrol skal først fastlåses efter entydig identifikation. Den skal udskifte kun referenceBI2 med den egne BI2 og bevare den egne apploader, IOS 53, nøgleindeks `0`, DOL, ticket og øvrige kontrollerede metadata. Ingen ny destinationskommando er udstedt endnu. Den aktuelle status findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
 
 ## Bygning
 
