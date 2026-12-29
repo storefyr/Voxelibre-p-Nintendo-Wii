@@ -69,7 +69,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-for command_name in sha256sum mv sync; do
+for command_name in dirname sha256sum mv sync; do
 	command -v "$command_name" >/dev/null || {
 		printf 'Kommandoen %s mangler.\n' "$command_name" >&2
 		exit 1
@@ -114,7 +114,6 @@ if [[ -f "$TEST_COPY" ]]; then
 	printf 'Den afprøvede WBFS er bevaret: %s\n' "$TEST_COPY"
 fi
 RESTORE
-	chmod +x "$backup_dir/gendan.sh"
 }
 
 if [[ $# -ne 1 ]]; then
@@ -122,7 +121,7 @@ if [[ $# -ne 1 ]]; then
 	exit 2
 fi
 
-for command_name in curl sha256sum mktemp mv rm sync chmod; do
+for command_name in cat curl sha256sum mktemp mv rm sync; do
 	command -v "$command_name" >/dev/null || {
 		printf 'Kommandoen %s mangler. Installér den, og kør scriptet igen.\n' "$command_name" >&2
 		exit 1
