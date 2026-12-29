@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Hent depot
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Bevar forventede kontrolsummer
         run: cp artefakter/SHA256SUMS "$RUNNER_TEMP/forventet-SHA256SUMS"
@@ -34,6 +34,7 @@ jobs:
             "$DEVKITPPC_IMAGE" \
             -c '
               set -euo pipefail
+              export PATH="/opt/devkitpro/devkitPPC/bin:/opt/devkitpro/tools/bin:$PATH"
               apt-get update
               apt-get install -y --no-install-recommends zstd
               powerpc-eabi-gcc --version

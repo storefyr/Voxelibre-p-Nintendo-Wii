@@ -388,4 +388,6 @@ Den første kørsel `52585394235` fejlede i byggetrinnet efter 12 sekunder, ford
 
 Workflowen bruger nu det officielle CIimage `devkitpro/devkitppc:20260127` fastlåst til manifestdigest `sha256:f6e17cfed21368913d289d42b7ad1897ca4f699ca4e53ae4b4715cddadec2c7a`. Imagets Dockerfile viser Debian bookworm med Python 3, Make og curl samt devkitPPC og libogc. Byggescriptet genbruger denne værktøjskæde gennem `VOXELIBRE_DEVKITPRO=/opt/devkitpro` og springer kun de tilsvarende `.pkg.tar.zst`hentninger over. WIT, skabeloner og HackMiiISO hentes stadig med fastlåste kontrolsummer. `zstd` installeres fra Debians officielle lager, og værktøjsversionerne logges før bygningen.
 
-Resultatet fra containerkørslen afventer CIkørslen og registreres her efter afslutning.
+Den første containerkørsel `52586737376` hentede det fastlåste image og installerede `zstd`, men stoppede med exit 127, fordi `powerpc-eabi-gcc` ikke blev fundet. Imagets sættes `DEVKITPPC`, men ikke dets binmappe i `PATH`. Workflowen eksporterer nu `/opt/devkitpro/devkitPPC/bin` og `/opt/devkitpro/tools/bin` før versionskontrollen. `actions/checkout` er samtidig opgraderet fra v4 til v5 efter runnerens Node20advarsel.
+
+Resultatet fra den rettede containerkørsel afventer CIkørslen og registreres her efter afslutning.
