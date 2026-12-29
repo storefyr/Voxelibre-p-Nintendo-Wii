@@ -36,13 +36,23 @@ Common keytesten byggede videre på TMDtesten og ændrede kun `common_key_index`
 
 ## Gennemført kontrol med egen apploader
 
-Scriptcommit `fe95b8f890e0a3da5a9953506114f97697014807` udskiftede kun common keytestens referenceapploader med den egne version med SHA256 `85cfe6cc33dbab76baa3164efa14c125a820c6f4de5332fd1a5f5cd6cba4dea4`. ReferenceBI2, IOS 53, nøgleindeks `0`, egen DOL, ticket og øvrige kontrollerede metadata blev bevaret.
+Scriptcommit `fe95b8f890e0a3da5a9953506114f97697014807` udskiftede kun common keytestens referenceapploader med den egne version. Den faktiske apploadertest har SHA256 `741c32fce31e824d91f73f0165a71e2f92af834ace2a8ca04d2dd0fe455e376e`, og sikkerhedskopien ligger i `wbfs/kontrol-backup-vVFGAo`. Den rapporterede **Stigende** `Sekunder` viser, at den egne apploader virkede med referenceBI2, IOS 53 og nøgleindeks `0`.
 
-Den nonstokastiske instans rapporterede **Stigende** `Sekunder`. Den egne apploader og DOLens tælleløkke virkede dermed i discmiljøet. Den kommercielle apploaderafhængighed er fjernet for denne kombination, men referenceBI2 indgår stadig.
+## Næste kontrol med egen BI2
 
-Den aktuelle `wbfs/konceptbevis [KBPP01].wbfs` skal bevares uden genoprettelse eller overskrivning. Apploaderscriptet, common keyscriptet og ældre tests skal ikke køres igen. Testens faktiske SHA256, sikkerhedskopisti og præcise sidste skærmlinje er endnu ikke rapporteret. Den syntetiske sum `88fc62c6e7b8544f71bf3f6341a0a9d3938bceb9f3da9e8e24cde94fdf357981` er ikke den kommercielle testfils kontrolsum.
+Næste test udskifter kun referenceBI2 med den egne version og bevarer den vellykkede egne apploader, IOS 53, nøgleindeks `0`, DOL, ticket og øvrige kontrollerede metadata. Når USBlagerpinden er monteret som `/run/media/cric/WII`, køres:
 
-Næste kontrol skal først fastlåses efter entydig identifikation. Den skal udskifte kun referenceBI2 med den egne BI2 og bevare den egne apploader, IOS 53, nøgleindeks `0`, DOL, ticket og øvrige kontrollerede metadata. Ingen ny destinationskommando er udstedt endnu. Den aktuelle status findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
+```bash
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/73ea96873d95a404fa60261c66436e8f1e2f8eb3/scripts/klargor_egen_bi2_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+```
+
+Destinationsfilen skal stadig have apploaderkontrolsummen `741c32fce31e824d91f73f0165a71e2f92af834ace2a8ca04d2dd0fe455e376e`. Den må ikke genoprettes eller erstattes, og apploaderscriptet, common keyscriptet eller ældre tests skal ikke køres igen. Der må ikke tilføjes syntetiske kontrolsummer.
+
+Efter sikker afmontering startes `konceptbevis [KBPP01].wbfs` fra USBLoader GXs **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Tryk på START og undlad HOME. Rapportér den sidste synlige linje, om `Sekunder` stiger, `Egen BI2testens SHA256` og sikkerhedskopistien.
+
+Stigende `Sekunder` viser, at den egne apploader og den egne BI2 fungerer med IOS 53 og nøgleindeks `0`. Begge kommercielle referencekomponenter er dermed fjernet. Resultatet skal registreres, før standardbygningen og det videre Voxelibrearbejde planlægges. Ingen tekst betyder, at apploadertesten skal genoprettes før en ny isoleret kontrol.
+
+Scriptcommit `73ea96873d95a404fa60261c66436e8f1e2f8eb3` er valideret med åbne syntetiske filer, negative stop og genoprettelse. Den syntetiske testsum `aafa4046578456163ed8760bca4b59e29f19d7314a79d5a14d9df1edc1d0c1e3` er ikke den kommercielle testfils kontrolsum. Standardkommandoen er ikke kørt mod en kommerciel fil under den lokale validering. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
 
 ## Bygning
 
