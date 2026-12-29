@@ -25,9 +25,10 @@ jobs:
       - name: Bevar forventede kontrolsummer
         run: cp artefakter/SHA256SUMS "$RUNNER_TEMP/forventet-SHA256SUMS"
 
-      - name: Byg alle artefakter i officielt devkitPPCimage
+      - name: Byg alle artefakter med fastlåste pakker
         run: |
           docker run --rm --entrypoint /bin/bash \
+            -e VOXELIBRE_PACKAGE_ARCHIVE=1 \
             -v "$GITHUB_WORKSPACE:/work" \
             -w /work \
             "$DEVKITPPC_IMAGE" \

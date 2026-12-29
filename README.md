@@ -64,7 +64,7 @@ Workflowen bevarer de versionsstyrede kontrolsummer og udfører derefter:
 
 Byggescriptet henter fastlåste værktøjer, kontrollerer alle hentede filer med SHA256, bygger alle fire WBFSfiler og validerer resultaterne. Konceptfilen bygges først som den åbne IOS 21basis og derefter med IOS 53 og nøgleindeks `0`. Validatoren kræver, at DOL, apploader, BI2, FST, certifikat, DiscID og region bevares, og at kun de dokumenterede metadatafelter ændres.
 
-Bygningen køres i det officielle og digestfastlåste image `devkitpro/devkitppc:20260127` som byggemiljø. Byggescriptet henter alle fastlåste værktøjspakker inde i GitHubcontaineren og kontrollerer deres SHA256 før brug, mens `zstd` installeres fra Debians officielle lager. Den anvendte DEVKITPROsti og GCCversion logges. Efter bygningen sammenligner workflowen alle fremstillede artefakter med de bevarede kontrolsummer og kræver en tom gitdiff for `artefakter`.
+Bygningen køres i det officielle og digestfastlåste image `devkitpro/devkitppc:20260127` som byggemiljø. Workflowen sætter midlertidigt `VOXELIBRE_PACKAGE_ARCHIVE=1`, så de ni devkitPropakker hentes fra de verificerede adresser i `scripts/pakkearkiv.tsv` på `wii.leseratte10.de`. Alle filer kontrolleres stadig mod de oprindelige SHA256krav. Uden variablen bruger byggescriptet de officielle URLer uændret. Tredjepartsarkivet er en midlertidig løsning, som skal fjernes, når en officiel forsyningsvej igen er mulig. `zstd` installeres fra Debians officielle lager, og den anvendte DEVKITPROsti og GCCversion logges. Efter bygningen sammenligner workflowen alle fremstillede artefakter med de bevarede kontrolsummer og kræver en tom gitdiff for `artefakter`.
 
 Resultater:
 

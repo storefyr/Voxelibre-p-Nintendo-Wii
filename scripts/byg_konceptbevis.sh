@@ -46,6 +46,18 @@ for command_name in curl tar zstd python3 make sha256sum; do
 	}
 done
 
+case "${VOXELIBRE_PACKAGE_ARCHIVE:-0}" in
+	0|1) ;;
+	*)
+		printf '%s\n' 'VOXELIBRE_PACKAGE_ARCHIVE skal være 0 eller 1.' >&2
+		exit 2
+		;;
+esac
+if [[ "${VOXELIBRE_PACKAGE_ARCHIVE:-0}" == 1 && ! -r "$ROOT_DIR/scripts/pakkearkiv.tsv" ]]; then
+	printf 'Pakkearkivet kan ikke læses: %s\n' "$ROOT_DIR/scripts/pakkearkiv.tsv" >&2
+	exit 1
+fi
+
 if [[ -n "$USB_PATH" ]]; then
 	[[ -d "$USB_PATH" ]] || {
 		printf 'USBstien er ikke en mappe: %s\n' "$USB_PATH" >&2
@@ -102,8 +114,24 @@ fetch() {
 	fi
 }
 
+if [[ "${VOXELIBRE_PACKAGE_ARCHIVE:-0}" == 1 ]]; then
+	printf 'Midlertidig tredjepartskilde: %s\n' "$ROOT_DIR/scripts/pakkearkiv.tsv"
+fi
 for specification in "${PACKAGES[@]}"; do
 	IFS='|' read -r url filename expected <<< "$specification"
+	if [[ "${VOXELIBRE_PACKAGE_ARCHIVE:-0}" == 1 && "$filename" == *.pkg.tar.zst ]]; then
+		archive_urls=()
+		while IFS=$'\t' read -r archive_file archive_url; do
+			if [[ "$archive_file" == "$filename" ]]; then
+				archive_urls+=("$archive_url")
+			fi
+		done < "$ROOT_DIR/scripts/pakkearkiv.tsv"
+		if [[ ${#archive_urls[@]} -ne 1 ]]; then
+			printf 'Pakkearkivet skal have præcist én adresse for %s\n' "$filename" >&2
+			exit 1
+		fi
+		url=${archive_urls[0]}
+	fi
 	fetch "$url" "$filename" "$expected"
 done
 fetch "$HACKMII_ISO_URL" iso_template.iso.bz2 "$HACKMII_ISO_BZ2_SHA256"

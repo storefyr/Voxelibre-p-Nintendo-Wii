@@ -388,7 +388,7 @@ Den første kørsel `52585394235` fejlede i byggetrinnet efter 12 sekunder, ford
 
 De første containerkørsler genbrugte imagets devkitPPC gennem `VOXELIBRE_DEVKITPRO=/opt/devkitpro` og sprang de tilsvarende `.pkg.tar.zst`hentninger over. Den midlertidige genbrugslogik er fjernet igen efter at versionsforskellene blev konstateret. WIT, skabeloner og HackMiiISO hentes med fastlåste kontrolsummer. `zstd` installeres fra Debians officielle lager.
 
-Den første containerkørsel `52586737376` hentede imaget `20260127` og installerede `zstd`, men stoppede med exit 127, fordi `powerpc-eabi-gcc` ikke blev fundet. Imaget definerede `DEVKITPPC`, men ikke dets binmappe i `PATH`. Workflowen eksporterer nu `/opt/devkitpro/devkitPPC/bin` og `/opt/devkitpro/tools/bin` før versionskontrollen. `actions/checkout` er samtidig opgraderet fra v4 til v5 efter runnerens Node20advarsel.
+Den første containerkørsel `52586737376` hentede imaget `20260127` og installerede `zstd`, men stoppede med exit 127, fordi `powerpc-eabi-gcc` ikke blev fundet. Imaget definerede `DEVKITPPC`, men ikke dets binmappe i `PATH`. Ved den efterfølgende kørsel eksporterede workflowen `/opt/devkitpro/devkitPPC/bin` og `/opt/devkitpro/tools/bin` før versionskontrollen. `actions/checkout` er samtidig opgraderet fra v4 til v5 efter runnerens Node20advarsel.
 
 Den efterfølgende kørsel `52587280913` gennemførte kompilering, WBFSkomposition og alle indlejrede valideringer. Den afsluttende sammenligning fejlede kun for DOL og konceptWBFS:
 
@@ -400,4 +400,24 @@ Loggen viste disse afvigelser fra scriptets fastlåste pakker: `newlib 4.6.0.202
 
 Kørsel `52605141164` med imaget `20260503` gennemførte også kompilering og indlejrede valideringer, men den afsluttende sammenligning fejlede. Den fremstillede DOL havde SHA256 `d321834fd827f402ffd900c76f0a50c901ff8c85990f4a0cd5d0ce21625b8f96`, og konceptWBFS havde SHA256 `4930895c94cb7fd9e3219c9c68e8da2573e75ca4a4292de66f9c124c651e0e43`. De tre kontrolartefakter var igen byteidentiske. Imaget havde GCC `16.1.0-1`, binutils `2.46.0-1`, libogc `3.1.0-1`, newlib `4.6.0.20260123-4`, crtls `2.0.0-1` og general-tools `1.4.4-1`. De undersøgte images matcher derfor ikke hele det fastlåste versionssæt.
 
-Den aktuelle isolerede kontrol bruger `devkitpro/devkitppc:20260127` fastlåst til manifestdigest `sha256:f6e17cfed21368913d289d42b7ad1897ca4f699ca4e53ae4b4715cddadec2c7a` kun som byggemiljø. `VOXELIBRE_DEVKITPRO` er fjernet, og byggescriptet henter alle de oprindeligt fastlåste pakker inde i GitHubcontaineren med uændrede SHA256krav. Den anvendte DEVKITPROsti og GCCversion logges efter udpakning. Dette tester om HTTP 403 var specifik for runnerværten uden at ændre værktøjsversionerne. Resultatet afventer CIkørslen.
+Kørsel `52605520332` bekræftede, at den direkte hentning af den fastlåste binutils-pakke også inde i GitHubcontaineren stoppede med HTTP 403. Den direkte officielle pakkevej er derfor ikke brugbar i de målte miljøer.
+
+## Midlertidig pakkekilde fra tredjepartsarkiv
+
+Den nonstokastiske instans godkendte fortsat arbejde med `wii.leseratte10.de` som udtrykkeligt midlertidig pakkekilde. Alle ni præcise filer blev hentet sekventielt fra arkivet og kontrolleret mod de uændrede SHA256værdier i `scripts/byg_konceptbevis.sh`:
+
+| Fil | Byte | Verificeret SHA256 |
+| --- | ---: | --- |
+| `devkitppc-binutils-2.45.1-2-linux_x86_64.pkg.tar.zst` | 5.632.451 | `d88df32097d70e578cc1d8f9607fbf8f90e1e7c85b8caa25db1e1d19834f3eac` |
+| `devkitppc-mn10200-binutils-2.24-3-linux_x86_64.pkg.tar.zst` | 1.847.775 | `4c2242325db033b250479e0377dd3cc8309877853fa1e347e64cfdbe38f481d6` |
+| `devkitppc-gcc-15.2.0-7-linux_x86_64.pkg.tar.zst` | 76.924.698 | `ff3407235013b0ecd9b9b345f4d24771237d32bad80d8d75b5ebe1226c526d45` |
+| `devkitppc-newlib-4.6.0.20260123-4-any.pkg.tar.zst` | 583.754 | `2c5277c6b07a5558c9fd8e631d958c6d7784860aa55f5c320cb51371bc07e21b` |
+| `devkitppc-rules-1.2.1-1-any.pkg.tar.zst` | 6.421 | `0c3394da451c9dfb3b428d9d61b044eb1eafb947b2b5090ff88525f55c785278` |
+| `devkitppc-crtls-2.1.0-1-any.pkg.tar.zst` | 9.590 | `5a1144d515579eee73bb936ca36a8ea739b00d8cf32af3fa4dda21a039881bcd` |
+| `general-tools-1.3.1-1-linux_x86_64.pkg.tar.zst` | 29.973 | `7811c6621c43f7c13da3792828644ab3b93ff443f983f810e2afec91cac00d25` |
+| `gamecube-tools-1.0.7-1-linux_x86_64.pkg.tar.zst` | 2.795.718 | `e7dea3d441f3951be336a5b52849bdabf191d7157b765b5b3a603ecf6ba233b4` |
+| `libogc-3.0.4-1-any.pkg.tar.zst` | 3.908.551 | `879f48e2686e42c54cb90ce3f9e535bd30fa304dc357bcd900fc129c06d5e584` |
+
+De verificerede adresser er registreret i `scripts/pakkearkiv.tsv`. GitHubworkflowen aktiverer dem udtrykkeligt med `VOXELIBRE_PACKAGE_ARCHIVE=1`. Uden denne variabel bruger byggescriptet stadig de officielle URLer. Arkivet er ikke en officiel devkitProvært, og løsningen skal fjernes, når en officiel forsyningsvej igen er mulig. Kontrolkopierne blev fjernet efter hashkontrollen. Der er ikke kørt en lokal kompilering.
+
+Resultatet fra den fulde GitHubbygning med arkivkilden afventer CIkørslen.
