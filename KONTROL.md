@@ -1,48 +1,59 @@
-# Selvstændig vejledning til IOSsammenligning
+# Selvstændig vejledning til referencemetadata
 
 ## Formål
 
-Referencekontrollen er bestået: kommercielle WBFSspil starter normalt med **USBLoader GX 3.0** på samme Wii og USBdrev. Alle de egne WBFSvarianter har derimod givet sort skærm og frysning, inklusive den direkte `direkte-pal [TMPLTP].wbfs`.
+Den aktuelle fejlsøgning gælder egne WBFSfiler, som giver sort skærm og frysning fra USBLoader GXs spiloversigt. Et kommercielt WBFSspil starter normalt på samme Wii PAL og USBlagerpind med USBLoader GX 3.0 revision 1272.
 
-Næste kontrol skal afgøre, om loaderen bruger forskellige IOSindstillinger for et virkende kommercielt spil og den fejlede direkte PALvariant.
+Begge spil er allerede aflæst med **Game IOS: Use global**. Den aflæsning skal ikke gentages. I r1272 arver begge spil samme globale `Settings.cios`, og den nyere enhancedgrens TMDbaserede IOSvalg gælder ikke for denne revision.
+
+Næste kontrol skal sammenligne apploaderheader og WBFSgeometri uden at starte et spil eller ændre indstillinger.
 
 ## Det skal bruges
 
-- Den samme Nintendo Wii PAL og det samme USBdrev.
-- USBLoader GX 3.0.
-- `direkte-pal [TMPLTP].wbfs` og et kommercielt spil, som starter normalt.
-- Ingen filændringer, WADfiler eller cIOSændringer.
+- En computer med den monterede USBlagerpind.
+- Stien til det kommercielle WBFSspil, som starter normalt.
+- Linux med `curl`, `tar`, `sha256sum`, `mktemp`, `python3`, `rm`, `dirname` og `basename`.
+- Ingen WADfiler, ingen cIOSændringer og ingen ændring af loaderens indstillinger.
 
-## Aflæs Game IOS uden at ændre indstillinger
+## Kør metadataaflæsningen
 
-1. Åbn USBLoader GX’ **spiloversigt med WBFSfiler**.
-2. Vælg `direkte-pal`.
-3. Åbn **Settings**, og vælg **Game Load**.
-4. Find **Game IOS**, og notér den viste værdi.
-5. Gå tilbage uden at ændre eller gemme noget.
-6. Vælg derefter et kommercielt spil, som starter normalt. Åbn **Settings**, vælg **Game Load**, og notér **Game IOS**. Gå tilbage uden at ændre eller gemme noget.
-7. Notér også loaderens fulde revisionsnummer, for eksempel `r1271`, `r1272` eller `r1280`, hvis det vises.
+Fra en lokal klon af projektet:
 
-Start ikke `direkte-pal` under denne aflæsning. Der skal ikke åbnes Homebrew Launcher, installeres WADfiler eller ændres cIOS.
+```bash
+./scripts/aflaes_reference_metadata.sh "/sti/til/virkende-spil.wbfs"
+```
+
+Erstat hele stien med den faktiske sti til WBFSfilen. Filnavnet kan indeholde mellemrum og skal derfor stå i anførselstegn. Scriptet skal ikke have roden af USBdrevet som argument, men selve WBFSfilen.
+
+Scriptet udfører automatisk følgende:
+
+1. Opretter en entydig midlertidig mappe under `/tmp`.
+2. Henter WIT v3.05a r8638 og kontrollerer arkivets fastlåste SHA256.
+3. Udtrækker kun `sys/apploader.img`, `sys/boot.bin`, `sys/bi2.bin`, `sys/fst.bin`, `ticket.bin` og `tmd.bin` fra DATApartitionen.
+4. Viser apploaderens `entry`, `size`, `trailer`, WBFSgeometri, bootoffsets, filstørrelser og afledte kontrolsummer samt `common_key_index` og TMDsystemversion.
+5. Sletter den midlertidige mappe.
+
+Hele det kommercielle spil udtrækkes ikke. Uddata indeholder ikke spiltitel, filnavn, DiscID, titel- eller partitionsnøgler eller hele WBFSfilens kontrolsum.
 
 ## Registrér resultatet
 
-Send kun disse oplysninger:
+Send hele uddatablokken, som begynder med:
 
 ```text
-USBLoader GX revision:
-Game IOS for direkte-pal:
-Game IOS for det virkende kommercielle spil:
+VOXELIBRE_REFERENCE_METADATA
 ```
 
-Spillets titel og andre filnavne er ikke nødvendige.
+Send ikke skærmbilleder af spiloversigten, hele filnavne eller WITs rå dump. Rå dump kan indeholde titler og nøgler.
 
 ## Tolkning
 
-| Observation | Næste fejlspor |
-| --- | --- |
-| Begge spil bruger samme Game IOS | IOSindstillingen er ikke forskellen. TMD, apploader og partitionslayout skal sammenlignes. |
-| Spillene bruger forskellige Game IOS | IOSforskellen kan isoleres med én reversibel ændring efter en ny udtrykkelig plan. |
-| Værdien ikke kan findes | Notér de synlige menupunkter ordret, så vejledningen kan tilpasses den præcise revision. |
+Sammenlign især følgende felter med de egne artefakter:
 
-Alle de hidtidige HackMiibaserede varianter har TMDsystemversion IOS 21. Det er et spor, ikke en fastlagt årsag.
+- Apploaderens `entry`, `size`, `trailer` og `image_størrelse`.
+- `dol_offset_ord`, `fst_offset_ord` og `fst_størrelse_ord`.
+- WBFSfilens `n_hd_sec`, `hd_sektor_shift`, `wbfs_sektor_shift` og `disc_table_slot_0`.
+- `common_key_index`, signaturfelternes nulstilling og `IOS`.
+
+Disse observationer vælger den næste enkeltvariable prøve. Der må ikke ændres common key, IOS, apploader, PALtilstand og WBFSgeometri samtidigt. Ingen ny WBFSfil skal startes, før sammenligningen er vurderet.
+
+Den tekniske baggrund og de fastlåste kilder findes i [ANALYSE.md](ANALYSE.md).

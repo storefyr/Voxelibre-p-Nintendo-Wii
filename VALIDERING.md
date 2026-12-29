@@ -112,22 +112,40 @@ Dermed fejler både den FSTgenskabte variant og den direkte ISOkonvertering. Reg
 
 ## Fælles spor efter den direkte PALkontrol
 
-Alle de hidtidige HackMiibaserede varianter har TMDsystemversion IOS 21. USBLoader GX’ standardindstilling er `AutoIOS = GAME_IOS_AUTO` og `cios = 249`. Ved `AutoIOS` læser loaderen den ønskede IOS fra TMD og vælger derefter en installeret d2x-cIOS. Det er et konkret spor, men den faktiske loaderversion, spillets IOSindstilling og de installerede cIOSversioner er ikke kendt.
+Alle de hidtidige HackMiibaserede varianter har TMDsystemversion IOS 21. Den faktiske loaderrevision er aflæst som **1272**, og både `direkte-pal` og det virkende kommercielle spil bruger **Game IOS: Use global**.
 
-Kilder: [USBLoader GX GameBooter.cpp](https://github.com/wiidev/usbloadergx/blob/e25c4f3501ed957b7db73f79c51fdf00715ab2e2/source/usbloader/GameBooter.cpp) og [USBLoader GX CSettings.cpp](https://github.com/wiidev/usbloadergx/blob/e25c4f3501ed957b7db73f79c51fdf00715ab2e2/source/settings/CSettings.cpp), begge ved fastlåst commit.
+I r1272 vælger `source/usbloader/GameBooter.cpp:266` IOS med:
+
+```cpp
+u8 iosChoice = game_cfg->ios == INHERIT ? Settings.cios : game_cfg->ios;
+```
+
+Begge spil arver derfor samme globale `Settings.cios`. Den tidligere beskrivelse af `AutoIOS = GAME_IOS_AUTO` og TMDbaseret IOSvalg stammede fra en nyere enhancedgren og var ikke gyldig for r1272. Den numeriske globale værdi samt cIOSbase og revision er stadig ukendt, men en forskel i den viste Game IOSindstilling forklarer ikke destinationsresultaterne.
+
+Kilderne er fastlåst i [ANALYSE.md](ANALYSE.md), herunder [GameBooter.cpp ved r1272](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/usbloader/GameBooter.cpp).
 
 ## Gennemført kommerciel referencekontrol
 
-Kommercielle WBFSspil starter normalt med **USBLoader GX 3.0** på samme Wii og USBdrev. En generel fejl i USBdrevet er derfor usandsynlig, men cIOS kan stadig være involveret gennem det enkelte spils IOSvalg. Fejlsporet er metadata i de egne discbilleder, apploader eller IOSvalg.
+Kommercielle WBFSspil starter normalt med **USBLoader GX 3.0 revision 1272** på samme Wii og USBdrev. En generel fejl i USBdrevet er derfor usandsynlig. Den kommercielle reference har DATAoffset `0xf800000`, gyldigt signerede ticket og TMD ifølge WIT, `common_key_index` `0`, IOS 53 og en apploader på 246.012 byte.
 
-## Næste destinationsprøve: IOSsammenligning
+De egne direkte og FSTgenskabte varianter har falsk signering, `common_key_index` `151`, IOS 21 og en apploader på 12.320 byte. Direkte PAL har DATAoffset `0x50000`, mens de FSTgenskabte varianter har `0xf800000`. Forskellene er observationer, ikke en samlet årsagsforklaring.
 
-**Game IOS** skal aflæses for `direkte-pal` og et kommercielt spil, som starter normalt. Begge værdier aflæses via **Settings → Game Load → Game IOS** uden at ændre eller gemme indstillinger. Loaderens fulde revisionsnummer skal også noteres, hvis det vises.
+## Kildekontrol af WBFS og apploader
 
-| Observation | Efterfølgende fejlspor |
-| --- | --- |
-| Begge spil bruger samme Game IOS | IOSindstillingen er ikke forskellen. TMD, apploader og partitionslayout skal sammenlignes. |
-| Spillene bruger forskellige Game IOS | IOSforskellen kan isoleres med én reversibel ændring efter en ny udtrykkelig plan. |
-| Værdien ikke kan findes | De synlige menupunkter noteres ordret, så vejledningen kan tilpasses revisionen. |
+Den gamle r1272beregning af `n_wii_sec` giver `0` for de små WBFSfiler på grund af heltalsdivision. Læsning af discen bruger imidlertid WLBAtabellen direkte, og fragmentgenereringen bruger primært `n_wbfs_sec_per_disc`. En lokal offsetsimulering gav de forventede virtuelle adresser for partitionstabeller og DATAoffsets. Geometrien er derfor ikke udråbt til rodårsag.
 
-De egne WBFSfiler skal ikke startes under aflæsningen. Der skal ikke installeres WADfiler eller ændres cIOS.
+HackMiiapploaderen har entry `0x81200000`, size `0x2000`, trailer `0x1000` og en imagestørrelse på 12.320 byte. r1272 indlæser den ved `0x81200000` og kalder dens entrypunkt. Apploaderen nulstiller DOLens BSS. Loaderens `AppCleanUp()` nulstiller ikke apploaderens eget BSSområde, men det er ikke bevist, at dette forårsager frysningen.
+
+Et lokalt eksperiment med common key ændrede kun to ticketbyte og blev ikke testet på Wii. Common key `151` er nedprioriteret, men den installerede cIOSopførsel er ikke målt. Der er ikke fremstillet en ny artefakt med kombinerede ændringer.
+
+## Næste skrivebeskyttede destinationsprøve
+
+Den næste prøve er ikke en ny STARTtest. Apploaderheader og WBFSgeometri skal aflæses fra det kommercielle spil, som virker, med:
+
+```bash
+./scripts/aflaes_reference_metadata.sh "/sti/til/virkende-spil.wbfs"
+```
+
+Scriptet er testet på `direkte-pal [TMPLTP].wbfs` og `konceptbevis [KBPP01].wbfs`. Det gengav de kendte værdier og udelod titel, DiscID og kendte nøgleværdier. Det henter WIT til en entydig midlertidig mappe, kontrollerer arkivets SHA256 og sletter mellemlageret.
+
+Efter aflæsningen vælges højst én variabel til en efterfølgende isoleret prøve. Der må ikke installeres WADfiler eller ændres cIOS under metadataaflæsningen. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde kildeanalyse findes i [ANALYSE.md](ANALYSE.md).

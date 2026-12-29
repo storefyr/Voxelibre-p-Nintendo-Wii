@@ -18,19 +18,21 @@ Inspektion af den sidstnævnte fil viste imidlertid, at den ikke var en direkte 
 
 Den efterfølgende direkte `direkte-pal [TMPLTP].wbfs` blev også startet fra spiloversigten og gav sort skærm og frysning. Den var dannet direkte fra HackMiis ISO med region `EUROPE` og datapartition ved `0x50000`. Dermed fejler både FSTgenskabelsen og den direkte ISOkonvertering. Region eller FSTgenskabelse alene er ikke årsagen.
 
-Referencekontrollen er gennemført med **USBLoader GX 3.0**: kommercielle WBFSspil starter normalt på samme Wii og USBdrev. En generel fejl i USBdrevet er derfor usandsynlig, men cIOS kan stadig være involveret gennem det enkelte spils IOSvalg. Fejlsporet er metadata i de egne discbilleder, apploader eller IOSvalg.
+Referencekontrollen er gennemført med **USBLoader GX 3.0 revision 1272**: kommercielle WBFSspil starter normalt på samme Wii og USBdrev. En generel fejl i USBdrevet er derfor usandsynlig. Begge aflæste spil bruger `Use global`, så fejlsporet er nu discmetadata, ticket og TMD, apploader eller kompatibiliteten i den fælles cIOS.
 
-## Næste fysiske kontrol
+## Næste skrivebeskyttede kontrol
 
-Sammenlign **Game IOS** for `direkte-pal` og et kommercielt spil, som virker. Begge værdier skal aflæses uden at ændre noget:
+Den aflæste loaderrevision er **1272**. Både `direkte-pal` og det virkende kommercielle spil bruger **Game IOS: Use global**. I r1272 betyder det, at begge spil arver samme globale `Settings.cios`; den viste IOSindstilling forklarer derfor ikke forskellen. Den tidligere plan om at gentage denne aflæsning er afsluttet.
 
-1. Vælg `direkte-pal`, åbn **Settings**, vælg **Game Load**, og notér **Game IOS**. Gå tilbage uden at gemme ændringer.
-2. Gentag aflæsningen for et kommercielt spil, som starter normalt.
-3. Notér også loaderens fulde revisionsnummer, for eksempel `r1271`, `r1272` eller `r1280`, hvis det vises.
+Næste kontrol er en lokal, skrivebeskyttet aflæsning af apploaderheader og WBFSgeometri fra det kommercielle spil, som virker:
 
-Hvis værdierne er ens, skal discbilledernes TMD, apploader og partitionslayout sammenlignes. Hvis de er forskellige, kan IOSforskellen isoleres med én reversibel ændring efter en ny udtrykkelig plan. Ingen indstillinger skal ændres under selve aflæsningen, og de egne WBFSfiler skal ikke startes igen endnu.
+```bash
+./scripts/aflaes_reference_metadata.sh "/sti/til/virkende-spil.wbfs"
+```
 
-Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde dokumentation findes i [VALIDERING.md](VALIDERING.md).
+Scriptet viser kun afledte metadata og ikke spiltitel, filnavn, DiscID, nøgler eller hele WBFSfilens kontrolsum. Der skal ikke startes en ny WBFSvariant, installeres WADfiler eller ændres cIOS under aflæsningen.
+
+Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
 
 ## Bygning
 
