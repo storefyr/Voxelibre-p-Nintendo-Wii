@@ -94,7 +94,7 @@ n_hd_sec = be32(header, 4)
 hd_shift = header[8]
 wbfs_shift = header[9]
 if not 0 <= hd_shift <= 30 or not 0 <= wbfs_shift <= 30:
-    raise ValueError("Ugyldig WBFSsektorgeometry")
+    raise ValueError("Ugyldig WBFSsektorgeometri")
 
 apploader = (root / "sys/apploader.img").read_bytes()
 boot = (root / "sys/boot.bin").read_bytes()
@@ -159,7 +159,7 @@ print(f"   Filstørrelse: {danish_number(file_size)} byte")
 print(f"   Antal harddisksektorer (n_hd_sec): {danish_number(n_hd_sec)}")
 print(f"   Harddisksektorstørrelse (hd_sektor_shift): {danish_number(1 << hd_shift)} byte (forskydning {hd_shift})")
 print(f"   WBFSsektorstørrelse (wbfs_sektor_shift): {danish_number(1 << wbfs_shift)} byte (forskydning {wbfs_shift})")
-print(f"   Formatversion (format_version): {header[10]}")
+print(f"   Informativ WBFSversion (wbfs_version): {header[10]}")
 print(f"   Første discplads aktiv (disc_table_slot_0): {'ja' if header[12] else 'nej'} ({header[12]})")
 print()
 print("4. BOOTMETADATA")
@@ -182,5 +182,5 @@ print("FORKLARING")
 print("   Nulstillet signaturfelt betyder falsk signering.")
 print("   Ikke nulstillet betyder kun, at feltet indeholder data; scriptet verificerer ikke signaturen kryptografisk.")
 print("   Nøgleindeks og placeringer er tekniske metadata, ikke fejlmeddelelser.")
-print("   Ingen filer på USB-lagerpinden eller indstillinger på Wii er ændret.")
+print("   Ingen filer på USBlagerpinden eller indstillinger på Wii er ændret.")
 PY

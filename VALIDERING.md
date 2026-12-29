@@ -2,9 +2,9 @@
 
 ## Automatisk resultat
 
-To på hinanden følgende bygninger er gennemført med samme resultat. Følgende kontroller er bestået for de tre FSTbaserede WBFSfiler:
+To på hinanden følgende bygninger af den tidligere konceptversion er gennemført med samme resultat. Følgende kontroller er bestået for de tre FSTbaserede WBFSfiler. Den nye videokontrol er valideret separat nedenfor.
 
-| Kontrol | Konceptbevis | Patchet kontrol | FSTgenskabt original |
+| Kontrol | Konceptbevis | Rettet kontrol | FSTgenskabt original |
 | --- | --- | --- | --- |
 | DiscID og bootID | `KBPP01` | `KBCP01` | `TMPLTP` |
 | Disk og startsektor | `konceptbevis` | `kontrol` | `Sample Template ISO` |
@@ -47,14 +47,35 @@ Den direkte USAkonvertering og PALkonverteringen er også sammenlignet. Den enes
 ## Artefaktidentitet
 
 ```text
-7b8390443f48255f09493263ee011c034f8646ec6222743f7ce37c0ff60dc596  konceptbevis.dol
-e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec  konceptbevis [KBPP01].wbfs
+7167a28d8936b344215c51d620793dfd119d55bb1ed497211be86210f204261e  konceptbevis.dol
+0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765  konceptbevis [KBPP01].wbfs
 ff3c749f9c9a6117998b956eca36baa18b335c7745903f0e5fb5771a2b1c00d7  kontrol [KBCP01].wbfs
 5e961d8255cd4bedaed0f31ab01f5162121a05d9fe55e9abe4b0a42711a97ca4  original [TMPLTP].wbfs
 bc1e28520c1e51b40cb4fe6791b181b945b86d1c3d673210276926b8245c1374  direkte-pal [TMPLTP].wbfs
 ```
 
-Alle WBFSfiler fylder 6 MiB som enkeltfiler og skal ikke opdeles ved FAT32. Gentagen bygning gav identiske SHA256værdier. Alle fire automatiske WBFS USBkopier var byteidentiske med artefakterne.
+Alle WBFSfiler fylder 6 MiB som enkeltfiler og skal ikke opdeles ved FAT32. De tidligere artefakter var reproducerbare ved gentagen bygning. Den nye videokontrol er bygget én gang, mens alle tre kontrolartefakter er byteidentiske med de tidligere validerede versioner. Alle fire automatiske WBFS USBkopier i den tidligere bygning var byteidentiske med artefakterne.
+
+## Isoleret video- og WPADvariant
+
+Artefaktcommit `edf0dc16a74f1e2e74105393fbf124cd1a289941` ændrer kun `program/source/main.c` og de afledte konceptartefakter. `WPAD_Init()` er flyttet efter billedbufferinitialiseringen og de første synlige trinmarkører. HOMEhåndteringen er ikke ændret og indgår ikke i testen.
+
+Bygning med de fastlåste værktøjer og `scripts/valider_artefakter.py` er bestået. WIT rapporterede `+OK`, og den udpakkede DOL og apploader er byteidentiske med kilderne. Følgende sammenligning mod den tidligere koncept-WBFS er gennemført:
+
+| Område | Resultat |
+| --- | --- |
+| DOLstørrelse | 315.008 → 315.072 byte |
+| DOLstartpunkt | Uændret `0x80003f00` |
+| `sys/main.dol` | Ændret med de nye trinmarkører |
+| `sys/boot.bin` | Kun placeringfeltet ændret; FSToffset `0x522e0` → `0x52320` |
+| `tmd.bin` | Kun fake_sign og DOLens indholdskontrolsum ændret, 22 byte |
+| `h3.bin` | Ændrede kontrolsumsdata som følge af det nye discindhold |
+| Apploader, BI2 og FST | Byteidentiske |
+| Ticket, certifikat, DiscID og region | Byteidentiske |
+| `common_key_index` og IOS | Uændret `151` og IOS 21 |
+| `kontrol`, `original` og `direkte-pal` | Byteidentiske med forrige bygning |
+
+Den nye artefakt er ikke testet på destinationsmaskinellen endnu. Den tidligere SHA256 `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec` tilhører den fejlede version og må ikke forveksles med den nye kontrol.
 
 ## Rettelse af den tidligere originalkontrol
 
@@ -80,7 +101,7 @@ VOXELIBRE_PACKAGE_CACHE=/tmp/voxelibre-pal-build-006756-c ./scripts/byg_konceptb
 VOXELIBRE_PACKAGE_CACHE=/tmp/voxelibre-pal-build-006756-c ./scripts/byg_konceptbevis.sh --usb-sti /tmp/voxelibre-pal-usb-006756
 ```
 
-De officielle pakkeværter afviste sandkassens forespørgsler med HTTP 403. Den midlertidige løsning var derfor et forudfyldt pakkemellemlager fra `wii.leseratte10.de/devkitPro`, mens selve byggescriptet kun indeholder de officielle adresser. Alle pakker blev kontrolleret mod fastlåste SHA256værdier. Mellemlageret og USBtestmappen er ikke versionsstyret og fjernes efter afsluttet validering.
+De officielle pakkeværter afviste sandkassens forespørgsler med HTTP 403. Den midlertidige løsning var derfor et forudfyldt pakkemellemlager fra `wii.leseratte10.de/devkitPro`, mens selve byggescriptet kun indeholder de officielle adresser. Alle pakker blev kontrolleret mod fastlåste SHA256værdier. Mellemlageret og USBtestmappen er ikke versionsstyret og fjernes efter afsluttet validering. Den nye videokontrol brugte samme kontrollerede metode med en ny entydig pakkecache, som er fjernet efter bygningen.
 
 HackMiis komprimerede ISO har SHA256 `343fdf001de68807da1b925c952b9209a638ffec5494c87e34125c215a6a3afa`. Den udpakkede ISO har SHA256 `afdbbaad54dcfc86bc08bcda496932422ad5a15371e032577757fb5442473ff2`. Begge kontrolleres af byggescriptet.
 
@@ -96,7 +117,7 @@ Den løse `/konceptbevis/boot.dol` på 315.008 byte startede gennem USBLoader GX
 
 Efter HOME opstod sort skærm med en bred rød kant uden tekst og frysning. Den aktuelle kode kalder `exit(0)`, som bruger libogcs retur.stub. Fejlen kan ligge i programmets nedlukning eller loaderens retursti. Årsagen er ikke fastlagt og skal undersøges separat.
 
-### Patchet kontrol som WBFS
+### Rettet kontrol som WBFS
 
 `kontrol [KBCP01].wbfs` blev startet fra USBLoader GX’ spiloversigt med WBFSfiler. Resultatet var sort skærm og en frosset Wii.
 
@@ -120,32 +141,47 @@ I r1272 vælger `source/usbloader/GameBooter.cpp:266` IOS med:
 u8 iosChoice = game_cfg->ios == INHERIT ? Settings.cios : game_cfg->ios;
 ```
 
-Begge spil arver derfor samme globale `Settings.cios`. Den tidligere beskrivelse af `AutoIOS = GAME_IOS_AUTO` og TMDbaseret IOSvalg stammede fra en nyere enhancedgren og var ikke gyldig for r1272. Den numeriske globale værdi samt cIOSbase og revision er stadig ukendt, men en forskel i den viste Game IOSindstilling forklarer ikke destinationsresultaterne.
+Begge spil arver derfor samme globale `Settings.cios`. Den tidligere beskrivelse af `AutoIOS = GAME_IOS_AUTO` og TMDbaseret IOSvalg stammede fra en nyere udvidet gren og var ikke gyldig for r1272. Den numeriske globale værdi samt cIOSbase og revision er stadig ukendt, men en forskel i den viste Game IOSindstilling forklarer ikke destinationsresultaterne.
 
 Kilderne er fastlåst i [ANALYSE.md](ANALYSE.md), herunder [GameBooter.cpp ved r1272](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/usbloader/GameBooter.cpp).
 
 ## Gennemført kommerciel referencekontrol
 
-Kommercielle WBFSspil starter normalt med **USBLoader GX 3.0 revision 1272** på samme Wii og USBdrev. En generel fejl i USBdrevet er derfor usandsynlig. Den kommercielle reference har DATAoffset `0xf800000`, gyldigt signerede ticket og TMD ifølge WIT, `common_key_index` `0`, IOS 53 og en apploader på 246.012 byte.
+Kommercielle WBFSspil starter normalt med **USBLoader GX 3.0 revision 1272** på samme Wii og USBdrev. En generel fejl i USBdrevet er derfor usandsynlig. Den seneste kommercielle aflæsning har DATAoffset `0xf800000`, `common_key_index` `0`, IOS 53 og en apploader på 246.012 byte med `entry` `0x81200294`, `size` `0x1b5c`, `trailer` `0x3a580` og dato `2009/02/24`. Apploaderens feltværdier er indbyrdes konsistente: `0x1b5c + 0x3a580 + 0x20 = 246.012` byte.
 
 De egne direkte og FSTgenskabte varianter har falsk signering, `common_key_index` `151`, IOS 21 og en apploader på 12.320 byte. Direkte PAL har DATAoffset `0x50000`, mens de FSTgenskabte varianter har `0xf800000`. Forskellene er observationer, ikke en samlet årsagsforklaring.
+
+To kommercielle metadataaflæsninger har samme apploaderstørrelse og apploaderkontrolsum samt samme kontrolsum for `bi2.bin`, men forskellige kontrolsummer for `boot.bin` og `fst.bin`. Spiltitel og filnavn er ikke oplyst, så aflæsningerne må ikke antages at komme fra samme titel eller partitionsplacering. Kun fælles dokumenterede felter er brugt i sammenligningen. Ingen kommerciel fil er uploadet eller versionsstyret.
 
 ## Kildekontrol af WBFS og apploader
 
 Den gamle r1272beregning af `n_wii_sec` giver `0` for de små WBFSfiler på grund af heltalsdivision. Læsning af discen bruger imidlertid WLBAtabellen direkte, og fragmentgenereringen bruger primært `n_wbfs_sec_per_disc`. En lokal offsetsimulering gav de forventede virtuelle adresser for partitionstabeller og DATAoffsets. Geometrien er derfor ikke udråbt til rodårsag.
 
-HackMiiapploaderen har entry `0x81200000`, size `0x2000`, trailer `0x1000` og en imagestørrelse på 12.320 byte. r1272 indlæser den ved `0x81200000` og kalder dens entrypunkt. Apploaderen nulstiller DOLens BSS. Loaderens `AppCleanUp()` nulstiller ikke apploaderens eget BSSområde, men det er ikke bevist, at dette forårsager frysningen.
+WITs fastlåste kilde ved commit `fc1c0b840cb3ac41ca6e4f1d5e16da12b47eab58` kalder feltet ved byte `0x0a` for `wbfs_version` med kommentaren “informative version number”. r1272s ældre struktur kalder samme område `padding`. Feltet er derfor ikke dokumenteret som årsag til startfejlen. Metadatascriptet bruger nu betegnelsen `Informativ WBFSversion (wbfs_version)`.
+
+HackMiiapploaderen har `entry` `0x81200000`, `size` `0x2000`, `trailer` `0x1000` og en billedstørrelse på 12.320 byte. r1272 indlæser den ved `0x81200000` og kalder dens startpunkt. Apploaderen nulstiller DOLens BSS. Loaderens `AppCleanUp()` nulstiller ikke apploaderens eget BSSområde, men det er ikke bevist, at dette forårsager frysningen. Alle egne DOLhoveder består HackMiiapploaderens egen validering af offsetjustering, adresser og startpunkt. Det overlappende område for apploader og DOL i den direkte skabelon er heller ikke en eneårsag, fordi de FSTgenskabte varianter med en anden placering også fejler.
 
 Et lokalt eksperiment med common key ændrede kun to ticketbyte og blev ikke testet på Wii. Common key `151` er nedprioriteret, men den installerede cIOSopførsel er ikke målt. Der er ikke fremstillet en ny artefakt med kombinerede ændringer.
 
-## Næste skrivebeskyttede destinationsprøve
+## Forberedt isoleret destinationsprøve
 
-Den næste prøve er ikke en ny STARTtest. Apploaderheader og WBFSgeometri skal aflæses fra det kommercielle spil, som virker, med:
+Metadataaflæsningen er gennemført og skal ikke gentages. Den næste prøve ændrer kun DOLens initialiseringsrækkefølge. Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes den med:
 
 ```bash
-./scripts/aflaes_reference_metadata.sh "/sti/til/virkende-spil.wbfs"
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/75b03737cc6df6740e1c3024877b65eaac6f1f16/scripts/klargor_video_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
 ```
 
-Scriptet er testet på `direkte-pal [TMPLTP].wbfs` og `konceptbevis [KBPP01].wbfs`. Det gengav de kendte værdier og udelod titel, DiscID og kendte nøgleværdier. Det dansksprogede output er opdelt i nummererede afsnit med forklarende feltnavne og et separat afsnit for kontrolsummer. To kørsler på samme artefakt gav byteidentisk output, og der blev ikke vist rå WITlinjer. Scriptet henter WIT til en entydig midlertidig mappe, kontrollerer arkivets SHA256 og sletter mellemlageret.
+Scriptcommit `75b03737cc6df6740e1c3024877b65eaac6f1f16` henter artefaktcommit `edf0dc16a74f1e2e74105393fbf124cd1a289941`. RawURLen er kontrolleret byteidentisk med den lokale scriptfil. Den præcise fjernkommando er kørt mod en entydig midlertidig USBefterligning.
 
-Efter aflæsningen vælges højst én variabel til en efterfølgende isoleret prøve. Der må ikke installeres WADfiler eller ændres cIOS under metadataaflæsningen. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde kildeanalyse findes i [ANALYSE.md](ANALYSE.md).
+Følgende scriptkontroller er bestået:
+
+- Korrekt ny og gammel SHA256 efter forberedelse.
+- Entydig sikkerhedskopi og fungerende `gendan.sh`.
+- Genoprettelse af den gamle fil og bevarelse af testfilen.
+- Gentagen kørsel uden yderligere ændringer.
+- Afvisning af en ukendt destinationsfil uden ændringer.
+- Syntakskontrol af hovedscript og genereret genoprettelsesscript.
+- Ingen `chmod`, som kan fejle på FATlagring.
+- Ingen ændring af loaderens cachefiler eller øvrige WBFSfiler.
+
+Destinationsprøven afventer fysisk start på Wii. Der skal ikke trykkes på HOME, og resultatet skal angives som den sidste synlige linje samt om `Sekunder` stiger. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde kildeanalyse findes i [ANALYSE.md](ANALYSE.md).

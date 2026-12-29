@@ -18,21 +18,30 @@ Inspektion af den sidstnævnte fil viste imidlertid, at den ikke var en direkte 
 
 Den efterfølgende direkte `direkte-pal [TMPLTP].wbfs` blev også startet fra spiloversigten og gav sort skærm og frysning. Den var dannet direkte fra HackMiis ISO med region `EUROPE` og datapartition ved `0x50000`. Dermed fejler både FSTgenskabelsen og den direkte ISOkonvertering. Region eller FSTgenskabelse alene er ikke årsagen.
 
-Referencekontrollen er gennemført med **USBLoader GX 3.0 revision 1272**: kommercielle WBFSspil starter normalt på samme Wii og USBdrev. En generel fejl i USBdrevet er derfor usandsynlig. Begge aflæste spil bruger `Use global`, så fejlsporet er nu discmetadata, ticket og TMD, apploader eller kompatibiliteten i den fælles cIOS.
+Referencekontrollen er gennemført med **USBLoader GX 3.0 revision 1272**: kommercielle WBFSspil starter normalt på samme Wii og USBdrev. En generel fejl i USBdrevet er derfor usandsynlig. Begge aflæste spil bruger `Use global`, så den viste IOSindstilling forklarer ikke forskellen.
 
-## Næste skrivebeskyttede kontrol
+Den nuværende `konceptbevis [KBPP01].wbfs` har SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Den er bygget og valideret lokalt, men endnu ikke startet på Wii. Den tidligere version med SHA256 `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec` er den version, som gav sort skærm.
 
-Den aflæste loaderrevision er **1272**. Både `direkte-pal` og det virkende kommercielle spil bruger **Game IOS: Use global**. I r1272 betyder det, at begge spil arver samme globale `Settings.cios`; den viste IOSindstilling forklarer derfor ikke forskellen. Den tidligere plan om at gentage denne aflæsning er afsluttet.
+## Næste isolerede destinationsprøve
 
-Næste kontrol er en lokal, skrivebeskyttet aflæsning af apploaderheader og WBFSgeometri fra det kommercielle spil, som virker:
+Den nye DOL viser video og `TRIN 1: VIDEO OK` før `WPAD_Init()` kaldes. Derefter vises `TRIN 2: WPAD VENTER`, som skiftes til `TRIN 2: WPAD OK`. Apploader, ticket, DiscID, region, common key, IOS21 og WBFSgeometri er uændrede. TMD er kun ændret i DOLens indholdskontrolsum og `fake_sign`.
+
+Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes testen med én kommando:
 
 ```bash
-./scripts/aflaes_reference_metadata.sh "/sti/til/virkende-spil.wbfs"
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/75b03737cc6df6740e1c3024877b65eaac6f1f16/scripts/klargor_video_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
 ```
 
-Scriptet viser kun afledte metadata og ikke spiltitel, filnavn, DiscID, nøgler eller hele WBFSfilens kontrolsum. Der skal ikke startes en ny WBFSvariant, installeres WADfiler eller ændres cIOS under aflæsningen.
+Scriptet kontrollerer den gamle kontrolsum, henter og verificerer den nye artefakt, laver en entydig sikkerhedskopi og viser en genoprettelseskommando. En ukendt eller ændret destinationsfil overskrives ikke. Loaderens cachefiler berøres ikke.
 
-Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
+Efter sikker afmontering startes `konceptbevis [KBPP01].wbfs` fra USBLoader GXs **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Der trykkes ikke på HOME under testen. Den sidste synlige linje og om `Sekunder` stiger, er det nødvendige resultat.
+
+- Ingen tekst peger på en fejl før videomarkøren.
+- Stop ved `TRIN 2: WPAD VENTER` peger på `WPAD_Init()`.
+- `TRIN 2: WPAD OK` med en stillestående tæller peger på den efterfølgende løkke.
+- En stigende tæller beviser den ønskede WBFSstart.
+
+Den selvstændige vejledning med genoprettelse findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
 
 ## Bygning
 
@@ -72,7 +81,7 @@ wbfs/original [TMPLTP].wbfs
 wbfs/direkte-pal [TMPLTP].wbfs
 ```
 
-En eksisterende og afvigende destinationsfil overskrives ikke. Kopierne sammenlignes bagefter med de validerede artefakter.
+En eksisterende og afvigende destinationsfil overskrives ikke. Kopierne sammenlignes bagefter med de validerede artefakter. Til den aktuelle enkeltvariable test bruges i stedet kommandoen ovenfor, som kun udskifter konceptfilen efter en kontrolleret sikkerhedskopi.
 
 ## Senere succeskriterium for konceptbeviset
 
@@ -80,6 +89,8 @@ Når discstarten er isoleret, skal konceptbeviset vise:
 
 ```text
 KONCEPTBEVIS.WBFS
+TRIN 1: VIDEO OK
+TRIN 2: WPAD OK
 PAL 50 HZ - WBFS START ER OK
 Den stokastiske symbolsyntetisator
 ```
@@ -90,9 +101,9 @@ Tælleren `Sekunder` skal stige omtrent én gang i sekundet. Programmet vælger 
 
 1. `program/source/main.c` kompileres med devkitPPC og libogc.
 2. `elf2dol` frembringer det selvstændige program til Wii som DOL.
-3. Konceptbevisets DOL lægges som `sys/main.dol` i den åbne diskskabelon fra HackMii.
-4. Den patchede kontrol og den FSTgenskabte originalkontrol beholder skabelonens originale `sys/main.dol`.
-5. WIT patcher ID, titel og region for de to første WBFSfiler. Den FSTgenskabte original dannes uden disse udtrykkelige patchinger, men WIT ændrer alligevel partitionslayout og region under kompositionen.
+3. Konceptbevisets DOL lægges som `sys/main.dol` i den åbne diskskabelon fra HackMii. Videoinitialiseringen og den første trinmarkør udføres før `WPAD_Init()`.
+4. Den rettede kontrol og den FSTgenskabte originalkontrol beholder skabelonens originale `sys/main.dol`.
+5. WIT ændrer ID, titel og region for de to første WBFSfiler. Den FSTgenskabte original dannes uden disse udtrykkelige ændringer, men WIT ændrer alligevel partitionsplacering og region under kompositionen.
 6. `direkte-pal [TMPLTP].wbfs` dannes direkte fra HackMiis ISO med kun `--region EUROPE`; den gennemgår ikke FSTgenskabelse.
 7. WIT skriver WBFSfilerne, verificerer partitionskontrolsummer og pakker filerne ud igen.
 8. `scripts/valider_artefakter.py` kontrollerer DOLafsnit, startpunkter, diskmetadata, byteidentitet efter udpakning og den direkte PALvariants referencefiler.

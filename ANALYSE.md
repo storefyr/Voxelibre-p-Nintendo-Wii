@@ -18,6 +18,12 @@ Den løse DOL og WBFSstarten er to forskellige prøver. Den løse DOL virkede ge
   [DIPplugin.c](https://raw.githubusercontent.com/wiidev/d2x-cios/33ad1eeeb8f562df99e7d7ca428fdd36e0e31be7/source/dip-plugin/plugin.c),
   [ESplugin.c](https://raw.githubusercontent.com/wiidev/d2x-cios/33ad1eeeb8f562df99e7d7ca428fdd36e0e31be7/source/es-plugin/plugin.c) og
   [wiidisc.c](https://raw.githubusercontent.com/wiidev/d2x-cios/33ad1eeeb8f562df99e7d7ca428fdd36e0e31be7/source/cios-lib/libwbfs/wiidisc.c).
+- USBLoader GX r1272s rettelser:
+  [gamepatches.c](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/patches/gamepatches.c),
+  [patchcode.c](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/patches/patchcode.c) og
+  [CSettings.cpp](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/settings/CSettings.cpp).
+- WITs fastlåste formatdefinition ved commit `fc1c0b840cb3ac41ca6e4f1d5e16da12b47eab58`:
+  [file-formats.h](https://raw.githubusercontent.com/Wiimm/wiimms-iso-tools/fc1c0b840cb3ac41ca6e4f1d5e16da12b47eab58/project/src/libwbfs/file-formats.h).
 - HackMiis beskrivelse af den åbne apploader og ISOskabelon:
   [Open-Source Apploader, ISO template](https://hackmii.com/2008/08/open-source-apploader-iso-template/).
 - HackMiis beskrivelse af ticketfeltet ved `0x1f1`:
@@ -35,10 +41,10 @@ GitHubfilerne er hentet fra `raw.githubusercontent.com` med fuld commit-SHA. En 
 | `common_key_index` | `151` | `151` | `0` |
 | TMDsystemversion | IOS 21 | IOS 21 | IOS 53 |
 | Apploader | 12.320 byte | 12.320 byte | 246.012 byte |
-| Apploaderheader | Entry `0x81200000`, size `0x2000`, trailer `0x1000` | Samme | Endnu ikke aflæst |
+| Apploaderheader | Entry `0x81200000`, size `0x2000`, trailer `0x1000` | Samme | Entry `0x81200294`, size `0x1b5c`, trailer `0x3a580` |
 | Destinationsresultat | Sort skærm og frysning | Sort skærm og frysning | Starter normalt |
 
-De kommercielle metadata er afledte oplysninger fra den allerede gennemførte lokale aflæsning. Spiltitel, filnavn, nøgler og hele filens kontrolsum er ikke registreret her.
+De kommercielle metadata er afledte oplysninger fra den allerede gennemførte lokale aflæsning. Spiltitel, filnavn, nøgler og hele filens kontrolsum er ikke registreret her. To aflæsninger har forskellige `boot.bin`- og `fst.bin`kontrolsummer, så samme titel eller partitionsplacering kan ikke antages. Kun fælles dokumenterede felter sammenlignes.
 
 ## IOSvalg i den faktiske r1272kilde
 
@@ -50,9 +56,11 @@ I `source/usbloader/GameBooter.cpp:266` vælger r1272:
 u8 iosChoice = game_cfg->ios == INHERIT ? Settings.cios : game_cfg->ios;
 ```
 
-`Use global` svarer dermed til `INHERIT` og bruger den samme globale `Settings.cios` for begge spil. Den fundne TMDbaserede automatiske IOSlæsning i den nyere enhancedgren ved commit `e25c4f3501ed957b7db73f79c51fdf00715ab2e2` må ikke tillægges r1272.
+`Use global` svarer dermed til `INHERIT` og bruger den samme globale `Settings.cios` for begge spil. Den fundne TMDbaserede automatiske IOSlæsning i den nyere udvidede gren ved commit `e25c4f3501ed957b7db73f79c51fdf00715ab2e2` må ikke tillægges r1272.
 
 Den numeriske globale værdi samt cIOSbase og revision er stadig ukendt. Da begge spil arver samme værdi, er en forskel i den viste Game IOSindstilling ikke en forklaring på den observerede forskel. En inkompatibel cIOSbase kan stadig være relevant for de egne discmetadata.
+
+`BlockIOSReload()` kaldes for d2x med `iosChoice`, altså den samme globale cIOSværdi, og ikke med TMDens IOS21. d2x modtager `mode = 2` og dette IOSnummer gennem `IOCTL_ES_SET_FAKE_IOS_LAUNCH`. TMDforskellen IOS21 mod IOS53 er derfor ikke i sig selv bevis for en fejlende genindlæsning. En ændring af kun TMDsystemversion er nedprioriteret som næste test.
 
 ## WBFSgeometri og fragmentlæsning
 
@@ -67,7 +75,9 @@ Det giver:
 - `n_hd_sec = 12288` og HDsektorstørrelse `512` byte.
 - WBFSsektorstørrelse `2.097.152` byte.
 - Fillængde `6.291.456` byte, svarende til `12288 × 512`.
-- Formatversion `1` og aktiv disc i slot `0`.
+- Informativ WBFSversion `1` og aktiv disc i slot `0`.
+
+WITs fastlåste `file-formats.h` definerer byte `0x0a` som `wbfs_version` med kommentaren “informative version number”. r1272s ældre `wbfs_head_t` har i stedet to reservebyte efter sektorfelterne. Den forskellige betegnelse er dokumenteret, men ingen af kilderne viser, at værdien `1` forårsager startfejlen.
 
 WLBAtabellerne har to aktive blokke:
 
@@ -82,7 +92,7 @@ p->n_wii_sec = (p->n_hd_sec / p->wii_sec_sz) * p->hd_sec_sz;
 
 For den lille fil giver det `0`, fordi `12288 / 32768` afrundes til `0`. Den nyere WITformel giver `192`. Dette er en reel afvigelse, men ikke i sig selv bevis for startfejlen. `wbfs_disc_read` bruger WLBAtabellen direkte, og `wbfs_get_fragments` bruger primært `n_wbfs_sec_per_disc`. Slot `0` ligger inden for den beregnede discgrænse.
 
-En lokal simulering af fragmentlisten med korrekte partitionsrelative adresser gav de forventede virtuelle adresser for partitionstabellen og begge DATAoffsets. Simuleringen er ikke en hardwaretest og beviser ikke cIOSdekryptering. WBFSgeometri må derfor ikke ændres som en påstået rettelse uden en ny isoleret prøve.
+En lokal simulering af fragmentlisten med korrekte partitionsrelative adresser gav de forventede virtuelle adresser for partitionstabellen og begge DATAoffsets. Simuleringen er ikke en maskineltest og beviser ikke cIOSdekryptering. WBFSgeometri må derfor ikke ændres som en påstået rettelse uden en ny isoleret prøve.
 
 WIT rapporterede tidligere `file_size = 4194304` og `virtual_size = 4699979776` ved analyse af den direkte fil, mens den faktiske fillængde er 6.291.456 byte. Forskellen er ikke afklaret og må ikke bruges som korruptionsbevis uden yderligere kontrol.
 
@@ -94,13 +104,13 @@ Ticketbyte `0x1f1` er `151` i de egne filer og `0` i den kommercielle reference.
 
 HackMiis historiske kilde beskriver, at traditionelle IOS bruger common key 4, mens koreanske IOS kan vælge en anden nøgle ud fra ticketbyte `0x1f1`. En nyere offentlig [rivoændring](https://github.com/pudding-pudding00/rivo/pull/20) beskriver tilsvarende, at andre værdier end `1` behandles som standard Common Key 0. Den præcise opførsel i den installerede cIOS er ikke målt. Common key `151` er derfor nedprioriteret som selvstændig årsag, ikke endeligt udelukket.
 
-Kilden til d2x har i `source/cios-lib/libwbfs/wiidisc.c` en hjælpefunktion med en fast fællesnøgle og uden kontrol af indekset for common key. Den fil er ikke i sig selv bevis for hele den installerede cIOSstartkæde. ESpluginens `IOCTL_ES_DIVERIFY` kalder den underliggende EShandler, mens DIPpluginens læsesti vælger mellem fragment, WBFS, DVD og WOD.
+Kilden til d2x har i `source/cios-lib/libwbfs/wiidisc.c` en hjælpefunktion med en fast fællesnøgle og uden kontrol af indekset for common key. Den fil er ikke i sig selv bevis for hele den installerede cIOSstartkæde. ESpluginens `IOCTL_ES_DIVERIFY` kalder den underliggende EShåndtering, mens DIPpluginens læsesti vælger mellem fragment, WBFS, DVD og WOD.
 
 ## Apploader og hukommelsesinitialisering
 
 Den medfølgende HackMiiapploader kommer fra `tredjepart/wii-apploader.tar.gz` med SHA256 `6f3ee1e6fb25f709511f78615ac79794fd02a9ab8a6f6abdb32258aa3a3335a7`.
 
-Header og layout er:
+Apploaderens felter og placering er:
 
 ```text
 dato:    2008/05/23
@@ -110,27 +120,35 @@ trailer: 0x1000
 image:   12320 byte
 ```
 
-ELFlayoutet har `.text` ved `0x81200000`, `.data` ved `0x81200808`, stack ved `0x81208000` og BSS ved `0x81210000`. Vigtige symboler er `al_start`, `al_enter`, `al_load`, `al_exit`, `header_buffer`, `di_buffer` og `disk_header`.
+ELFplaceringen har `.text` ved `0x81200000`, `.data` ved `0x81200808`, stak ved `0x81208000` og BSS ved `0x81210000`. Vigtige symboler er `al_start`, `al_enter`, `al_load`, `al_exit`, `header_buffer`, `di_buffer` og `disk_header`.
 
-r1272s `source/usbloader/apploader.c:44-80` læser apploaderheaderen ved partitionsrelativ offset `0x2440`, beregner længden som `size + trailer`, indlæser koden ved `0x81200000` og kalder entrypunktet. Hovedløkken kalder `WDVD_Read(dst, len, offset << 2)` og flusher de indlæste områder.
+r1272s `source/usbloader/apploader.c:44-80` læser apploaderens indledende felter ved partitionsrelativ offset `0x2440`, beregner længden som `size + trailer`, indlæser koden ved `0x81200000` og kalder startpunktet. Hovedløkken kalder `WDVD_Read(dst, len, offset << 2)` og synkroniserer de indlæste områder.
 
-HackMiiapploaderens `al_load` nulstiller DOLens BSS, når DOLafsnittene er indlæst. USBLoader GXs `AppCleanUp()` i `source/sys.cpp:78-121` nulstiller ikke apploaderens eget BSSområde. Det er et åbent kompatibilitetsspørgsmål, men der er ikke dokumentation for, at netop dette område indeholder fejlværdier på destinationsmaskinellen. Den mærkelige `disk_header_info`-pointer bruges ikke senere og er ikke i sig selv en bevist fejl.
+HackMiiapploaderens `al_load` nulstiller DOLens BSS, når DOLafsnittene er indlæst. USBLoader GXs `AppCleanUp()` i `source/sys.cpp:78-121` nulstiller ikke apploaderens eget BSSområde. Det er et åbent kompatibilitetsspørgsmål, men der er ikke dokumentation for, at netop dette område indeholder fejlværdier på destinationsmaskinellen. Den mærkelige værdi af `disk_header_info` bruges ikke senere og er ikke i sig selv en bevist fejl.
 
-HackMiis artikel beskriver skabelonen som en DVDorienteret 2008skabelon med Truchaafhængighed. Artiklen nævner også 32 MiB plads og behov for padding før brænding. Det dokumenterer ikke kompatibilitet med moderne USBLoader GX og cIOS, men det er heller ikke bevis for, at den aktuelle WBFSfejl skyldes padding.
+Den kommercielle reference har `entry` `0x81200294`, `size` `0x1b5c`, `trailer` `0x3a580` og filstørrelse 246.012 byte. Feltværdierne er indbyrdes konsistente, men uden den kommercielle binærfil kan hukommelsesplaceringen ikke sammenlignes yderligere. Alle egne DOLhoveder består HackMiiapploaderens egen validering. Den direkte skabelon har `main.dol` ved `0x2f10` inde i det deklarerede apploaderområde, mens de FSTgenskabte varianter placerer den ved `0x5460` uden for området. Begge placeringer fejler, så overlap alene er ikke årsagen.
+
+HackMiis artikel beskriver skabelonen som en DVDorienteret 2008skabelon med Truchaafhængighed. Artiklen nævner også 32 MiB plads og behov for udfyldning før brænding. Det dokumenterer ikke kompatibilitet med moderne USBLoader GX og cIOS, men det er heller ikke bevis for, at den aktuelle WBFSfejl skyldes udfyldning.
+
+## DOLinitialisering og loaderens rettelser
+
+Den tidligere `program/source/main.c` kaldte `VIDEO_Init()` og derefter `WPAD_Init()`, før billedbuffer blev allokeret, `VIDEO_SetBlack(FALSE)` blev kaldt og den første tekst blev vist. En fejl i `WPAD_Init()` kunne derfor give sort skærm uden at nå programmets synlige tekst. Den løse DOL virkede under Homebrew Launcher, mens HOMEfejlen viser, at styrings- og returmiljøet skal holdes adskilt fra WBFScontaineren.
+
+r1272 laver også rettelser i DOLen før startpunktet. Standardværdierne har `videoPatchDol = OFF`, `videopatch = OFF`, `Hooktype = 0` og `GameAspectRatio = ASPECT_SYSTEM_DEFAULT`. `Anti_002_fix()` køres uafhængigt af disse valg, men dets 12bytemønster findes ikke i den tidligere koncept-DOL. De faktiske globale indstillinger er ikke aflæst, så disse rettelser er ikke endeligt udelukket. De er ikke ændret i den valgte test.
 
 ## Konklusion og næste handling
 
-Der er ikke grundlag for at ændre common key, IOS, apploader, PALtilstand og WBFSgeometri samtidigt. Den enkle forskel i den viste Game IOSindstilling er afkræftet som forklaring, fordi begge spil bruger `Use global` og r1272 dermed vælger samme globale cIOS.
+Der er ikke grundlag for at ændre common key, IOS, apploader, PALtilstand og WBFSgeometri samtidigt. Metadataaflæsningen er gennemført. Den valgte enkeltvariable prøve ændrer kun DOLens initialiseringsrækkefølge og tilføjer synlige trinmarkører.
 
-Næste handling er en skrivebeskyttet aflæsning af den virkende kommercielle references apploaderheader og WBFSgeometri med:
+Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes prøven med:
 
 ```bash
-./scripts/aflaes_reference_metadata.sh "/sti/til/virkende-spil.wbfs"
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/75b03737cc6df6740e1c3024877b65eaac6f1f16/scripts/klargor_video_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
 ```
 
-Scriptet henter den fastlåste WITversion til en entydig midlertidig mappe, kontrollerer SHA256, udtrækker kun små metadatafiler og sletter mellemlageret. Uddata indeholder ikke spiltitel, filnavn, DiscID, titel- eller partitionsnøgler eller hele WBFSfilens kontrolsum.
+Scriptet kontrollerer den tidligere SHA256, laver sikkerhedskopi og henter artefaktcommit `edf0dc16a74f1e2e74105393fbf124cd1a289941`. Den nye WBFS har SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Apploader, BI2, FST, ticket, DiscID, region, common key og IOS21 er byteidentiske eller feltmæssigt uændrede.
 
-Sammenligningen skal bruges til at vælge én efterfølgende variabel. Hvis apploaderen skal testes i en sammenligning, ændres kun apploaderen. Hvis ticket eller TMD skal testes, ændres kun det område. Der fremstilles ikke en ny WBFSartefakt, før den lokale analyse har navngivet det første fejlede trin: cIOSåbning og verifikation, apploaderindlæsning og initialisering eller DOLentry.
+Start sker fra spiloversigten uden HOME. Ingen tekst, stop ved `WPAD VENTER`, stop efter `WPAD OK` og en stigende tæller skelner mellem fejl før video, i `WPAD_Init()`, i den efterfølgende løkke og en vellykket WBFSstart. Den fulde fremgangsmåde og genoprettelse findes i [KONTROL.md](KONTROL.md).
 
 ## Separat HOMEspor
 

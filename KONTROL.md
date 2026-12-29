@@ -1,69 +1,73 @@
-# Selvstændig vejledning til referencemetadata
+# Selvstændig vejledning til den isolerede videokontrol
 
 ## Formål
 
-Den aktuelle fejlsøgning gælder egne WBFSfiler, som giver sort skærm og frysning fra USBLoader GXs spiloversigt. Et kommercielt WBFSspil starter normalt på samme Wii PAL og USBlagerpind med USBLoader GX 3.0 revision 1272.
+Den tidligere `konceptbevis [KBPP01].wbfs` gav sort skærm og frysning fra USBLoader GXs spiloversigt. Den nye kontrol ændrer kun DOLens initialiseringsrækkefølge, så videobilledet og en trinmarkør vises før `WPAD_Init()` kaldes.
 
-Begge spil er allerede aflæst med **Game IOS: Use global**. Den aflæsning skal ikke gentages. I r1272 arver begge spil samme globale `Settings.cios`, og den nyere enhancedgrens TMDbaserede IOSvalg gælder ikke for denne revision.
+WBFSgeometrien, apploaderen, BI2, FST, ticket, DiscID, region, common key, IOS21 og loaderindstillinger er uændrede. Testen skal afgøre, om fejlen opstår før video, i `WPAD_Init()` eller i den efterfølgende løkke.
 
-Næste kontrol skal sammenligne apploaderheader og WBFSgeometri uden at starte et spil eller ændre indstillinger.
+## Forudsætninger
 
-## Det skal bruges
+- USBlagerpinden er monteret på computeren, og roden indeholder mappen `wbfs`.
+- `wbfs/konceptbevis [KBPP01].wbfs` findes med den tidligere SHA256 `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec`.
+- Linux med `bash`, `cat`, `curl`, `sha256sum`, `mktemp`, `mv`, `rm` og `sync`. Scriptet kontrollerer selv kommandoerne.
+- Ingen WADinstallation, cIOSændring, formatering eller ændring af loaderens indstillinger.
 
-- En computer med den monterede USBlagerpind.
-- Stien til det kommercielle WBFSspil, som starter normalt.
-- Linux med `curl`, `tar`, `sha256sum`, `mktemp`, `python3`, `rm`, `dirname` og `basename`.
-- Ingen WADfiler, ingen cIOSændringer og ingen ændring af loaderens indstillinger.
+Hvis den nuværende fil har en anden kontrolsum, stopper scriptet uden at overskrive den. Loaderens cachefiler og de øvrige WBFSfiler berøres ikke.
 
-## Kør metadataaflæsningen
+## Kør forberedelsen som én kommando
 
-Fra en lokal klon af projektet:
-
-```bash
-./scripts/aflaes_reference_metadata.sh "/sti/til/virkende-spil.wbfs"
-```
-
-Erstat hele stien med den faktiske sti til WBFSfilen. Filnavnet kan indeholde mellemrum og skal derfor stå i anførselstegn. Scriptet skal ikke have roden af USBdrevet som argument, men selve WBFSfilen.
-
-Uden en lokal klon kan aflæsningen køres som én kommando:
+Når USBlagerpindens rod er monteret som `/run/media/cric/WII`, køres:
 
 ```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/c5f50ded19cfa007f08aa3e69b6bb0c2e906f815/scripts/aflaes_reference_metadata.sh' | bash -s -- "/sti/til/virkende-spil.wbfs"
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/75b03737cc6df6740e1c3024877b65eaac6f1f16/scripts/klargor_video_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
 ```
 
-Commit-SHAen er fastlåst, så rawURLen ikke ændrer indhold ved senere overførsler. Erstat kun stiargumentet med den faktiske WBFSfil.
+Hvis monteringsstien er en anden, erstattes kun det sidste argument med den faktiske rodsti. Rodstien skal pege på mappen, som indeholder `wbfs`, ikke på selve `wbfs`mappen.
 
 Scriptet udfører automatisk følgende:
 
-1. Opretter en entydig midlertidig mappe under `/tmp`.
-2. Henter WIT v3.05a r8638 og kontrollerer arkivets fastlåste SHA256.
-3. Udtrækker kun `sys/apploader.img`, `sys/boot.bin`, `sys/bi2.bin`, `sys/fst.bin`, `ticket.bin` og `tmd.bin` fra DATApartitionen.
-4. Viser en dansksproget og nummereret referenceaflæsning med apploader, ticket, TMD, IOS, WBFSgeometri, placeringer i bootmetadata og kontrolsummer. Danske feltnavne har de tekniske identifikatorer i parentes.
-5. Sletter den midlertidige mappe.
+1. Kontrollerer den eksisterende fils SHA256 og afviser ukendt indhold.
+2. Henter den nye WBFS fra artefaktcommit `edf0dc16a74f1e2e74105393fbf124cd1a289941` og kontrollerer SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`.
+3. Flytter den tidligere fil til en entydig mappe med navnet `kontrol-backup-XXXXXX`.
+4. Placerer videokontrollen under det samme filnavn, så DiscID og loaderens visning forbliver uændrede.
+5. Lægger `gendan.sh` i mappen med sikkerhedskopien og viser den præcise genoprettelseskommando.
 
-Hele det kommercielle spil udtrækkes ikke. Uddata indeholder ikke spiltitel, filnavn, DiscID, titel- eller partitionsnøgler eller hele WBFSfilens kontrolsum.
+Scriptcommit `75b03737cc6df6740e1c3024877b65eaac6f1f16` er fastlåst i rawURLen. Den præcise fjernkommando er testet mod en midlertidig USBefterligning, inklusive genoprettelse.
 
-## Registrér resultatet
+## Start kontrollen på Wii
 
-Send hele uddatablokken, som begynder med:
+1. Afmonter USBlagerpinden sikkert fra computeren.
+2. Sæt den i Nintendo Wii.
+3. Start USBLoader GX, og åbn spiloversigten med WBFSfiler.
+4. Vælg `konceptbevis [KBPP01].wbfs`, og tryk START. Åbn ikke Homebrew Launcher.
+5. Tryk ikke på HOME under denne test. Notér den sidste synlige linje, og om `Sekunder` stiger.
 
-```text
-VOXELIBRE_REFERENCE_METADATA
+## Tolkning af resultatet
+
+| Observeret resultat | Teknisk betydning |
+| --- | --- |
+| Ingen tekst | Fejlen opstår før videomarkøren. |
+| Stop ved `TRIN 2: WPAD VENTER` | Fejlen peger på `WPAD_Init()`. |
+| `TRIN 2: WPAD OK` vises, men `Sekunder` står stille | Fejlen peger på den efterfølgende løkke. |
+| `Sekunder` stiger | WBFSstarten og den isolerede videoinitialisering virker. |
+
+HOMEfejlen fra den løse DOL er et separat spor og skal ikke blandes ind i denne aflæsning.
+
+## Genopret den tidligere fil
+
+Den præcise kommando står i scriptets uddata. Den har denne form, hvor `XXXXXX` erstattes af sikkerhedskopimappens faktiske suffiks:
+
+```bash
+bash "/run/media/cric/WII/wbfs/kontrol-backup-XXXXXX/gendan.sh"
 ```
 
-Send ikke skærmbilleder af spiloversigten, hele filnavne eller WITs rå dump. Rå dump kan indeholde titler og nøgler.
+Hvis kommandoen ikke længere er synlig, findes den med:
 
-## Tolkning
+```bash
+find /run/media/cric/WII/wbfs -maxdepth 2 -name gendan.sh -print
+```
 
-Sammenlign især følgende felter med de egne artefakter:
+Genoprettelsen kontrollerer begge kontrolsummer, flytter den afprøvede fil til `video-test [KBPP01].wbfs` i mappen med sikkerhedskopien og genetablerer den tidligere konceptfil. En destination, som er ændret siden testen, overskrives ikke.
 
-- Apploaderens startadresse (`entry`), kodestørrelse (`size`), trailerfeltets størrelse (`trailer`) og filstørrelse.
-- Nøgleindeks (`common_key_index`), signaturfelterne og IOSversion (`IOS`).
-- WBFSfilens sektorantal (`n_hd_sec`), sektorstørrelser (`hd_sektor_shift` og `wbfs_sektor_shift`) og første discplads (`disc_table_slot_0`).
-- DOLoffset (`dol_offset_ord`), FSToffset (`fst_offset_ord`) og FSTstørrelse (`fst_størrelse_ord`).
-
-De lange kontrolsummer står samlet til sidst og kan bruges til teknisk sammenligning. Forklaringen under outputtet præciserer, at et ikke nulstillet signaturfelt ikke er kryptografisk verificeret af scriptet.
-
-Disse observationer vælger den næste enkeltvariable prøve. Der må ikke ændres common key, IOS, apploader, PALtilstand og WBFSgeometri samtidigt. Ingen ny WBFSfil skal startes, før sammenligningen er vurderet.
-
-Den tekniske baggrund og de fastlåste kilder findes i [ANALYSE.md](ANALYSE.md).
+Den tekniske afgrænsning findes i [VALIDERING.md](VALIDERING.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
