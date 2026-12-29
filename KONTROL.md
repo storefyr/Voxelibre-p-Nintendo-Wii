@@ -38,7 +38,7 @@ Scriptet udfører automatisk følgende:
 1. Opretter en entydig midlertidig mappe under `/tmp`.
 2. Henter WIT v3.05a r8638 og kontrollerer arkivets fastlåste SHA256.
 3. Udtrækker kun `sys/apploader.img`, `sys/boot.bin`, `sys/bi2.bin`, `sys/fst.bin`, `ticket.bin` og `tmd.bin` fra DATApartitionen.
-4. Viser apploaderens `entry`, `size`, `trailer`, WBFSgeometri, bootoffsets, filstørrelser og afledte kontrolsummer samt `common_key_index` og TMDsystemversion.
+4. Viser en dansksproget og nummereret referenceaflæsning med apploader, ticket, TMD, IOS, WBFSgeometri, placeringer i bootmetadata og kontrolsummer. Danske feltnavne har de tekniske identifikatorer i parentes.
 5. Sletter den midlertidige mappe.
 
 Hele det kommercielle spil udtrækkes ikke. Uddata indeholder ikke spiltitel, filnavn, DiscID, titel- eller partitionsnøgler eller hele WBFSfilens kontrolsum.
@@ -57,10 +57,12 @@ Send ikke skærmbilleder af spiloversigten, hele filnavne eller WITs rå dump. R
 
 Sammenlign især følgende felter med de egne artefakter:
 
-- Apploaderens `entry`, `size`, `trailer` og `image_størrelse`.
-- `dol_offset_ord`, `fst_offset_ord` og `fst_størrelse_ord`.
-- WBFSfilens `n_hd_sec`, `hd_sektor_shift`, `wbfs_sektor_shift` og `disc_table_slot_0`.
-- `common_key_index`, signaturfelternes nulstilling og `IOS`.
+- Apploaderens startadresse (`entry`), kodestørrelse (`size`), trailerfeltets størrelse (`trailer`) og filstørrelse.
+- Nøgleindeks (`common_key_index`), signaturfelterne og IOSversion (`IOS`).
+- WBFSfilens sektorantal (`n_hd_sec`), sektorstørrelser (`hd_sektor_shift` og `wbfs_sektor_shift`) og første discplads (`disc_table_slot_0`).
+- DOLoffset (`dol_offset_ord`), FSToffset (`fst_offset_ord`) og FSTstørrelse (`fst_størrelse_ord`).
+
+De lange kontrolsummer står samlet til sidst og kan bruges til teknisk sammenligning. Forklaringen under outputtet præciserer, at et ikke nulstillet signaturfelt ikke er kryptografisk verificeret af scriptet.
 
 Disse observationer vælger den næste enkeltvariable prøve. Der må ikke ændres common key, IOS, apploader, PALtilstand og WBFSgeometri samtidigt. Ingen ny WBFSfil skal startes, før sammenligningen er vurderet.
 

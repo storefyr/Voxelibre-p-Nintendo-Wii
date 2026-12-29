@@ -146,6 +146,6 @@ Den næste prøve er ikke en ny STARTtest. Apploaderheader og WBFSgeometri skal 
 ./scripts/aflaes_reference_metadata.sh "/sti/til/virkende-spil.wbfs"
 ```
 
-Scriptet er testet på `direkte-pal [TMPLTP].wbfs` og `konceptbevis [KBPP01].wbfs`. Det gengav de kendte værdier og udelod titel, DiscID og kendte nøgleværdier. Det henter WIT til en entydig midlertidig mappe, kontrollerer arkivets SHA256 og sletter mellemlageret.
+Scriptet er testet på `direkte-pal [TMPLTP].wbfs` og `konceptbevis [KBPP01].wbfs`. Det gengav de kendte værdier og udelod titel, DiscID og kendte nøgleværdier. Det dansksprogede output er opdelt i nummererede afsnit med forklarende feltnavne og et separat afsnit for kontrolsummer. To kørsler på samme artefakt gav byteidentisk output, og der blev ikke vist rå WITlinjer. Scriptet henter WIT til en entydig midlertidig mappe, kontrollerer arkivets SHA256 og sletter mellemlageret.
 
 Efter aflæsningen vælges højst én variabel til en efterfølgende isoleret prøve. Der må ikke installeres WADfiler eller ændres cIOS under metadataaflæsningen. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde kildeanalyse findes i [ANALYSE.md](ANALYSE.md).
