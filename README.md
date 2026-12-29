@@ -20,26 +20,28 @@ Den efterfølgende direkte `direkte-pal [TMPLTP].wbfs` blev også startet fra sp
 
 Referencekontrollen er gennemført med **USBLoader GX 3.0 revision 1272**: kommercielle WBFSspil starter normalt på samme Wii og USBdrev. En generel fejl i USBdrevet er derfor usandsynlig. Begge aflæste spil bruger `Use global`, så den viste IOSindstilling forklarer ikke forskellen.
 
-Den nuværende `konceptbevis [KBPP01].wbfs` har SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Den er bygget og valideret lokalt, men endnu ikke startet på Wii. Den tidligere version med SHA256 `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec` er den version, som gav sort skærm.
+Den nuværende `konceptbevis [KBPP01].wbfs` har SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Den er nu også startet på Wii fra spiloversigten og gav sort skærm og frysning uden synlige trinmarkører. Den tidligere version med SHA256 `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec` gav samme hovedresultat.
 
-## Næste isolerede destinationsprøve
+## Næste kontrol af den præcise nye DOL som løs fil
 
-Den nye DOL viser video og `TRIN 1: VIDEO OK` før `WPAD_Init()` kaldes. Derefter vises `TRIN 2: WPAD VENTER`, som skiftes til `TRIN 2: WPAD OK`. Apploader, ticket, DiscID, region, common key, IOS21 og WBFSgeometri er uændrede. TMD er kun ændret i DOLens indholdskontrolsum og `fake_sign`.
+WBFSresultatet kan ikke skelne mellem fejl i den nye DOLs initialisering og fejl tidligere i discstartkæden. Den præcise nye DOL skal derfor kontrolleres gennem Homebrew Launcher, før apploaderen eller TMD ændres. Dette er ikke et WBFSbevis.
 
-Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes testen med én kommando:
+Filkontrollen har vist, at `apps/konceptbevis/boot.dol` stadig har den gamle SHA256 `7b8390443f48255f09493263ee011c034f8646ec6222743f7ce37c0ff60dc596`. Der er ikke oprettet en ny DOLbackup, så ingen genoprettelse er nødvendig.
+
+Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes kontrollen med én kommando:
 
 ```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/75b03737cc6df6740e1c3024877b65eaac6f1f16/scripts/klargor_video_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/36c6f3c361c5f45180ed8acff6c031ce6f449023/scripts/klargor_video_dol_usb.sh' | bash -s -- /run/media/cric/WII
 ```
 
-Scriptet kontrollerer den gamle kontrolsum, henter og verificerer den nye artefakt, laver en entydig sikkerhedskopi og viser en genoprettelseskommando. En ukendt eller ændret destinationsfil overskrives ikke. Loaderens cachefiler berøres ikke.
+Kommandoen kører scriptet i en separat `bash`-proces, så en scriptfejl ikke kan lukke terminalen. Scriptet kontrollerer den gamle kontrolsum, henter og verificerer den nye DOL, laver en entydig sikkerhedskopi og viser en genoprettelseskommando. WBFSfilen og loaderens cachefiler berøres ikke.
 
-Efter sikker afmontering startes `konceptbevis [KBPP01].wbfs` fra USBLoader GXs **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Der trykkes ikke på HOME under testen. Den sidste synlige linje og om `Sekunder` stiger, er det nødvendige resultat.
+Efter sikker afmontering åbnes **Homebrew Launcher** i USBLoader GX. Vælg `/konceptbevis/...`, derefter `boot.dol` og **Load**. Der trykkes ikke på HOME under testen. Den sidste synlige linje og om `Sekunder` stiger, er det nødvendige resultat.
 
-- Ingen tekst peger på en fejl før videomarkøren.
+- Ingen tekst betyder, at den nye DOL heller ikke når videomarkøren som løs fil.
 - Stop ved `TRIN 2: WPAD VENTER` peger på `WPAD_Init()`.
 - `TRIN 2: WPAD OK` med en stillestående tæller peger på den efterfølgende løkke.
-- En stigende tæller beviser den ønskede WBFSstart.
+- En stigende tæller viser, at den løse DOL virker, og at WBFSfejlen skal findes før videomarkøren.
 
 Den selvstændige vejledning med genoprettelse findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
 

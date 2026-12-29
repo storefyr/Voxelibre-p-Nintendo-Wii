@@ -132,23 +132,23 @@ HackMiis artikel beskriver skabelonen som en DVDorienteret 2008skabelon med Truc
 
 ## DOLinitialisering og loaderens rettelser
 
-Den tidligere `program/source/main.c` kaldte `VIDEO_Init()` og derefter `WPAD_Init()`, før billedbuffer blev allokeret, `VIDEO_SetBlack(FALSE)` blev kaldt og den første tekst blev vist. En fejl i `WPAD_Init()` kunne derfor give sort skærm uden at nå programmets synlige tekst. Den løse DOL virkede under Homebrew Launcher, mens HOMEfejlen viser, at styrings- og returmiljøet skal holdes adskilt fra WBFScontaineren.
+Den tidligere `program/source/main.c` kaldte `VIDEO_Init()` og derefter `WPAD_Init()`, før billedbuffer blev allokeret, `VIDEO_SetBlack(FALSE)` blev kaldt og den første tekst blev vist. En fejl i `WPAD_Init()` kunne derfor give sort skærm uden at nå programmets synlige tekst. Den tidligere løse DOL virkede under Homebrew Launcher, mens HOMEfejlen viser, at styrings- og returmiljøet skal holdes adskilt fra WBFScontaineren. Den nye DOL er endnu ikke kontrolleret som løs fil.
 
 r1272 laver også rettelser i DOLen før startpunktet. Standardværdierne har `videoPatchDol = OFF`, `videopatch = OFF`, `Hooktype = 0` og `GameAspectRatio = ASPECT_SYSTEM_DEFAULT`. `Anti_002_fix()` køres uafhængigt af disse valg, men dets 12bytemønster findes ikke i den tidligere koncept-DOL. De faktiske globale indstillinger er ikke aflæst, så disse rettelser er ikke endeligt udelukket. De er ikke ændret i den valgte test.
 
 ## Konklusion og næste handling
 
-Der er ikke grundlag for at ændre common key, IOS, apploader, PALtilstand og WBFSgeometri samtidigt. Metadataaflæsningen er gennemført. Den valgte enkeltvariable prøve ændrer kun DOLens initialiseringsrækkefølge og tilføjer synlige trinmarkører.
+Der er ikke grundlag for at ændre common key, IOS, apploader, PALtilstand og WBFSgeometri samtidigt. Den nye WBFS med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765` er nu testet og gav sort skærm uden synlige trinmarkører. Resultatet viser, at første markør ikke blev synlig, men det kan ikke skelne mellem fejl i DOLens initialisering og fejl tidligere i discstartkæden.
 
-Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes prøven med:
+Den præcise nye DOL skal derfor kontrolleres som løs fil, før apploaderen eller TMD ændres. Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes kontrollen med:
 
 ```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/75b03737cc6df6740e1c3024877b65eaac6f1f16/scripts/klargor_video_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/36c6f3c361c5f45180ed8acff6c031ce6f449023/scripts/klargor_video_dol_usb.sh' | bash -s -- /run/media/cric/WII
 ```
 
-Scriptet kontrollerer den tidligere SHA256, laver sikkerhedskopi og henter artefaktcommit `edf0dc16a74f1e2e74105393fbf124cd1a289941`. Den nye WBFS har SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Apploader, BI2, FST, ticket, DiscID, region, common key og IOS21 er byteidentiske eller feltmæssigt uændrede.
+Scriptcommit `36c6f3c361c5f45180ed8acff6c031ce6f449023` henter DOLen fra artefaktcommit `edf0dc16a74f1e2e74105393fbf124cd1a289941`, kontrollerer begge kontrolsummer og laver sikkerhedskopi. Kommandoen kører i en separat `bash`-proces, så en scriptfejl ikke kan lukke terminalen. WBFSfilen og loaderens cachefiler berøres ikke.
 
-Start sker fra spiloversigten uden HOME. Ingen tekst, stop ved `WPAD VENTER`, stop efter `WPAD OK` og en stigende tæller skelner mellem fejl før video, i `WPAD_Init()`, i den efterfølgende løkke og en vellykket WBFSstart. Den fulde fremgangsmåde og genoprettelse findes i [KONTROL.md](KONTROL.md).
+Start sker gennem Homebrew Launcher uden HOME. Ingen tekst betyder, at den nye DOL heller ikke når markøren som løs fil. Stop ved `WPAD VENTER` peger på `WPAD_Init()`, mens stop efter `WPAD OK` peger på den efterfølgende løkke. En stigende tæller viser, at den løse DOL virker, og at WBFSfejlen skal findes før videomarkøren. Den fulde fremgangsmåde og genoprettelse findes i [KONTROL.md](KONTROL.md).
 
 ## Separat HOMEspor
 

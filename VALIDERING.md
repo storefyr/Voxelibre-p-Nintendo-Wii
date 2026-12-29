@@ -75,7 +75,7 @@ Bygning med de fastlåste værktøjer og `scripts/valider_artefakter.py` er best
 | `common_key_index` og IOS | Uændret `151` og IOS 21 |
 | `kontrol`, `original` og `direkte-pal` | Byteidentiske med forrige bygning |
 
-Den nye artefakt er ikke testet på destinationsmaskinellen endnu. Den tidligere SHA256 `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec` tilhører den fejlede version og må ikke forveksles med den nye kontrol.
+Den nye artefakt er nu testet på destinationsmaskinellen fra USBLoader GXs spiloversigt. Resultatet var sort skærm og frysning uden synlige trinmarkører. Den første markør blev dermed ikke synlig, men resultatet kan ikke skelne mellem fejl i DOLens initialisering og fejl tidligere i discstartkæden. Samme nye DOL skal derfor kontrolleres som løs fil, før yderligere discændringer vælges. Den tidligere SHA256 `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec` tilhører den første fejlede version.
 
 ## Rettelse af den tidligere originalkontrol
 
@@ -163,25 +163,27 @@ HackMiiapploaderen har `entry` `0x81200000`, `size` `0x2000`, `trailer` `0x1000`
 
 Et lokalt eksperiment med common key ændrede kun to ticketbyte og blev ikke testet på Wii. Common key `151` er nedprioriteret, men den installerede cIOSopførsel er ikke målt. Der er ikke fremstillet en ny artefakt med kombinerede ændringer.
 
-## Forberedt isoleret destinationsprøve
+## Næste kontrol af den præcise nye DOL som løs fil
 
-Metadataaflæsningen er gennemført og skal ikke gentages. Den næste prøve ændrer kun DOLens initialiseringsrækkefølge. Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes den med:
+WBFSprøven med scriptcommit `75b03737cc6df6740e1c3024877b65eaac6f1f16` er gennemført og gav sort skærm uden trinmarkører. Den skal ikke gentages uændret. En efterfølgende interaktiv installationskommando kunne lukke terminalen, men kontrollen viste bagefter, at `apps/konceptbevis/boot.dol` stadig havde den gamle SHA256 `7b8390443f48255f09493263ee011c034f8646ec6222743f7ce37c0ff60dc596`, mens WBFSfilen havde den nye SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Der var ikke oprettet en ny DOLbackup, så ingen genoprettelse var nødvendig.
+
+Den nye kontrol installerer den præcise DOL fra artefaktcommit `edf0dc16a74f1e2e74105393fbf124cd1a289941` med scriptcommit `36c6f3c361c5f45180ed8acff6c031ce6f449023`:
 
 ```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/75b03737cc6df6740e1c3024877b65eaac6f1f16/scripts/klargor_video_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/36c6f3c361c5f45180ed8acff6c031ce6f449023/scripts/klargor_video_dol_usb.sh' | bash -s -- /run/media/cric/WII
 ```
 
-Scriptcommit `75b03737cc6df6740e1c3024877b65eaac6f1f16` henter artefaktcommit `edf0dc16a74f1e2e74105393fbf124cd1a289941`. RawURLen er kontrolleret byteidentisk med den lokale scriptfil. Den præcise fjernkommando er kørt mod en entydig midlertidig USBefterligning.
+Kommandoen kører scriptet i en separat `bash`-proces, så en scriptfejl ikke kan lukke den interaktive terminal. RawURLen er kontrolleret byteidentisk med den lokale scriptfil. Den præcise fjernkommando er kørt mod en entydig midlertidig USBefterligning.
 
-Følgende scriptkontroller er bestået:
+Følgende DOLscriptkontroller er bestået:
 
-- Korrekt ny og gammel SHA256 efter forberedelse.
+- Korrekt ny og gammel SHA256 efter installation.
 - Entydig sikkerhedskopi og fungerende `gendan.sh`.
-- Genoprettelse af den gamle fil og bevarelse af testfilen.
+- Genoprettelse af den gamle DOL og bevarelse af den afprøvede DOL.
 - Gentagen kørsel uden yderligere ændringer.
-- Afvisning af en ukendt destinationsfil uden ændringer.
+- Afvisning af en ukendt DOL uden ændringer.
 - Syntakskontrol af hovedscript og genereret genoprettelsesscript.
 - Ingen `chmod`, som kan fejle på FATlagring.
-- Ingen ændring af loaderens cachefiler eller øvrige WBFSfiler.
+- Ingen ændring af WBFSfilen eller loaderens cachefiler.
 
-Destinationsprøven afventer fysisk start på Wii. Der skal ikke trykkes på HOME, og resultatet skal angives som den sidste synlige linje samt om `Sekunder` stiger. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde kildeanalyse findes i [ANALYSE.md](ANALYSE.md).
+Den fysiske kontrol afventer start gennem Homebrew Launcher. Dette er ikke et WBFSbevis. Der skal ikke trykkes på HOME, og resultatet skal angives som den sidste synlige linje samt om `Sekunder` stiger. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og den fulde kildeanalyse findes i [ANALYSE.md](ANALYSE.md).
