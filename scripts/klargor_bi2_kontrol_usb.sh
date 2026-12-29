@@ -33,7 +33,7 @@ print_next_steps() {
 	printf 'Genopret senere med kommandoen: bash "%s/gendan.sh"\n' "$backup_dir"
 	printf '%s\n' 'Genoprettelsen returnerer til tilstanden umiddelbart før BI2testen. Den ældre apploadersikkerhedskopi bevares uændret.'
 	printf '%s\n' 'Donorfilens navn, spiltitel og DiscID vises ikke. Donorfilen er ikke ændret.'
-	printf '%s\n' 'Donorapploaderen og donor-BI2 findes kun i den lokale testfil og versionsstyres ikke.'
+	printf '%s\n' 'Donorapploaderen og donorBI2 findes kun i den lokale testfil og versionsstyres ikke.'
 	printf '%s\n' 'Fysiske trin, som scriptet ikke kan udføre:'
 	printf '%s\n' '1. Afmonter USBdrevet sikkert fra computeren.'
 	printf '%s\n' '2. Sæt USBdrevet i Nintendo Wii.'
@@ -41,7 +41,7 @@ print_next_steps() {
 	printf '%s\n' '4. Vælg konceptbevis [KBPP01].wbfs, og tryk START. Åbn ikke Homebrew Launcher.'
 	printf '%s\n' '5. Tryk ikke på HOME under testen. Notér den sidste synlige linje, og om Sekunder stiger.'
 	printf '%s\n' 'Resultattolkning:'
-	printf '%s\n' '- Sekunder stiger: Kombinationen af donorapploader og donor-BI2 tillader discstart. Samspillet mellem apploader og BI2 er dermed et hovedspor.'
+	printf '%s\n' '- Sekunder stiger: Kombinationen af donorapploader og donorBI2 tillader discstart. Samspillet mellem apploader og BI2 er dermed et hovedspor.'
 	printf '%s\n' '- Ingen tekst: Heller ikke apploader/BI2parret er tilstrækkeligt. Ticket, common_key_index, cIOS og tidligere discmetadata skal derefter undersøges isoleret.'
 	printf '%s\n' '- Stop ved TRIN 2: WPAD VENTER: Fejlen peger på WPAD_Init() i discmiljøet.'
 	printf '%s\n' '- TRIN 2: WPAD OK vises, men Sekunder står stille: Fejlen peger på den efterfølgende løkke i discmiljøet.'
@@ -282,7 +282,7 @@ if [[ "$ACTUAL_APPLOADER_SHA256" != "$EXPECTED_APPLOADER_SHA256" || "$ACTUAL_BI2
 	exit 1
 fi
 printf 'Donorapploader SHA256: %s\n' "$ACTUAL_APPLOADER_SHA256"
-printf 'Donor-BI2 SHA256: %s\n' "$ACTUAL_BI2_SHA256"
+printf 'DonorBI2 SHA256: %s\n' "$ACTUAL_BI2_SHA256"
 printf '%s\n' 'Donorfilens navn, spiltitel og DiscID vises ikke.'
 
 printf '%s\n' 'Kontrollerer at destinationen er den forrige apploadertest med oprindelig BI2.'
@@ -404,7 +404,7 @@ if previous_apploader != donor_apploader.read_bytes():
 if previous_bi2 != original_bi2:
     raise ValueError("Den forrige test har ikke den oprindelige BI2")
 if new_bi2 == original_bi2:
-    raise ValueError("Donor-BI2 er identisk med den oprindelige BI2")
+    raise ValueError("DonorBI2 er identisk med den oprindelige BI2")
 if len(original_bi2) != 0x2000 or len(new_bi2) != len(original_bi2):
     raise ValueError("BI2filerne skal begge være 8192 byte")
 
@@ -424,7 +424,7 @@ for relative in sorted(original_files, key=str):
             raise ValueError("Apploaderen er ændret under BI2testen")
     elif name == "sys/bi2.bin":
         if before_original != before_previous or after != new_bi2:
-            raise ValueError("Testens BI2 afviger fra donor-BI2")
+            raise ValueError("Testens BI2 afviger fra donorBI2")
     elif name == "sys/boot.bin":
         if not differences(before_original, before_previous) <= set(range(0x420, 0x430)):
             raise ValueError("Den forrige boot.bin er ændret uden for apploaderplaceringerne")
@@ -467,7 +467,7 @@ print(f"DATAoffset: {metadata[0][0]} (uændret)")
 print(f"common_key_index: {metadata[0][1]} (uændret)")
 print(f"TMDsystemversion: {metadata[0][2][0]} {metadata[0][2][1]} (uændret)")
 print(f"Oprindelig BI2 SHA256: {digest(original_bi2)}")
-print(f"Donor-BI2 SHA256: {digest(new_bi2)}")
+print(f"DonorBI2 SHA256: {digest(new_bi2)}")
 for label, own_value, donor_value in zip(labels, original_values, donor_values):
     print(f"BI2 {label}: egen 0x{own_value:08x}, donor 0x{donor_value:08x}")
 PY
