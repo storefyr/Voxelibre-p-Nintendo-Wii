@@ -64,7 +64,7 @@ Workflowen bevarer de versionsstyrede kontrolsummer og udfører derefter:
 
 Byggescriptet henter fastlåste værktøjer, kontrollerer alle hentede filer med SHA256, bygger alle fire WBFSfiler og validerer resultaterne. Konceptfilen bygges først som den åbne IOS 21basis og derefter med IOS 53 og nøgleindeks `0`. Validatoren kræver, at DOL, apploader, BI2, FST, certifikat, DiscID og region bevares, og at kun de dokumenterede metadatafelter ændres.
 
-Efter bygningen sammenligner workflowen alle fremstillede artefakter med de bevarede kontrolsummer og kræver en tom gitdiff for `artefakter`.
+Bygningen køres i det officielle og digestfastlåste image `devkitpro/devkitppc:20260127`. Byggescriptet genbruger imagets devkitPPC gennem `VOXELIBRE_DEVKITPRO=/opt/devkitpro`, mens `zstd` installeres fra Debians officielle lager. Værktøjsversionerne logges før bygningen. Efter bygningen sammenligner workflowen alle fremstillede artefakter med de bevarede kontrolsummer og kræver en tom gitdiff for `artefakter`.
 
 Resultater:
 

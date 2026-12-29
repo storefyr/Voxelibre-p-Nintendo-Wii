@@ -382,6 +382,10 @@ Standardgengivelsen er derfor bekræftet. Den åbne standardartefakt er byteiden
 
 Alle nye bygninger køres på GitHub Actions med `.github/workflows/byg.yml`. Workflowen startes ved PRændringer, push til `main` og manuel start. Der køres ingen bygning på den nonstokastiske instans’ maskinel.
 
-Workflowen bevarer `artefakter/SHA256SUMS` før bygningen, installerer `zstd` hvis kommandoen mangler og kører `./scripts/byg_konceptbevis.sh` på `ubuntu-latest`. Derefter kontrolleres alle fem artefakter mod de bevarede kontrolsummer, og `git diff --exit-code -- artefakter` kræver, at de versionsstyrede filer er uændrede. Der uploades eller offentliggøres ingen pakker.
+Workflowen bevarer `artefakter/SHA256SUMS` før bygningen og kører `./scripts/byg_konceptbevis.sh` på `ubuntu-latest`. Derefter kontrolleres alle fem artefakter mod de bevarede kontrolsummer, og `git diff --exit-code -- artefakter` kræver, at de versionsstyrede filer er uændrede. Der uploades eller offentliggøres ingen pakker.
 
-Det første resultat fra workflowen afventer CIkørslen og registreres her efter afslutning.
+Den første kørsel `52585394235` fejlede i byggetrinnet efter 12 sekunder, fordi den første devkitPropakke gav HTTP 403. Den officielle APTvej gav samme afvisning under kildekontrollen og bruges ikke.
+
+Workflowen bruger nu det officielle CIimage `devkitpro/devkitppc:20260127` fastlåst til manifestdigest `sha256:f6e17cfed21368913d289d42b7ad1897ca4f699ca4e53ae4b4715cddadec2c7a`. Imagets Dockerfile viser Debian bookworm med Python 3, Make og curl samt devkitPPC og libogc. Byggescriptet genbruger denne værktøjskæde gennem `VOXELIBRE_DEVKITPRO=/opt/devkitpro` og springer kun de tilsvarende `.pkg.tar.zst`hentninger over. WIT, skabeloner og HackMiiISO hentes stadig med fastlåste kontrolsummer. `zstd` installeres fra Debians officielle lager, og værktøjsversionerne logges før bygningen.
+
+Resultatet fra containerkørslen afventer CIkørslen og registreres her efter afslutning.
