@@ -386,7 +386,7 @@ Workflowen bevarer `artefakter/SHA256SUMS` før bygningen og kører `./scripts/b
 
 Den første kørsel `52585394235` fejlede i byggetrinnet efter 12 sekunder, fordi den første devkitPropakke gav HTTP 403. Den officielle APTvej gav samme afvisning under kildekontrollen og bruges ikke.
 
-Containerbygningen genbruger imagets devkitPPC gennem `VOXELIBRE_DEVKITPRO=/opt/devkitpro` og springer kun de tilsvarende `.pkg.tar.zst`hentninger over. WIT, skabeloner og HackMiiISO hentes stadig med fastlåste kontrolsummer. `zstd` installeres fra Debians officielle lager, og værktøjsversionerne logges før bygningen.
+De første containerkørsler genbrugte imagets devkitPPC gennem `VOXELIBRE_DEVKITPRO=/opt/devkitpro` og sprang de tilsvarende `.pkg.tar.zst`hentninger over. Den midlertidige genbrugslogik er fjernet igen efter at versionsforskellene blev konstateret. WIT, skabeloner og HackMiiISO hentes med fastlåste kontrolsummer. `zstd` installeres fra Debians officielle lager.
 
 Den første containerkørsel `52586737376` hentede imaget `20260127` og installerede `zstd`, men stoppede med exit 127, fordi `powerpc-eabi-gcc` ikke blev fundet. Imaget definerede `DEVKITPPC`, men ikke dets binmappe i `PATH`. Workflowen eksporterer nu `/opt/devkitpro/devkitPPC/bin` og `/opt/devkitpro/tools/bin` før versionskontrollen. `actions/checkout` er samtidig opgraderet fra v4 til v5 efter runnerens Node20advarsel.
 
@@ -398,4 +398,6 @@ Den efterfølgende kørsel `52587280913` gennemførte kompilering, WBFSkompositi
 
 Loggen viste disse afvigelser fra scriptets fastlåste pakker: `newlib 4.6.0.20260123-1` mod `-4`, `crtls 2.0.0-1` mod `2.1.0-1`, `general-tools 1.4.4-1` mod `1.3.1-1` og `libogc 3.0.1-1` mod `3.0.4-1`. Binutils, GCC, rules og gamecube-tools matchede. Det enkelte pakkes bidrag til hashforskellen er ikke isoleret. De kendte artefakter er ikke erstattet.
 
-Den nuværende kandidat er det officielle image `devkitpro/devkitppc:20260503` fastlåst til manifestdigest `sha256:44cb1a920e1ec3ec7c06767493c3b85f8d643d6137cc4661f0201895ac6e4967`. Det er valgt, fordi `libogc v3.0.4` har commit `20d90e944b83c8991538e88b00b1e5f309428e85` dateret 23. februar 2026, efter januarimaget. Kandidatens fulde versionsæt og artefakthashes afventer CIkørslen.
+Kørsel `52605141164` med imaget `20260503` gennemførte også kompilering og indlejrede valideringer, men den afsluttende sammenligning fejlede. Den fremstillede DOL havde SHA256 `d321834fd827f402ffd900c76f0a50c901ff8c85990f4a0cd5d0ce21625b8f96`, og konceptWBFS havde SHA256 `4930895c94cb7fd9e3219c9c68e8da2573e75ca4a4292de66f9c124c651e0e43`. De tre kontrolartefakter var igen byteidentiske. Imaget havde GCC `16.1.0-1`, binutils `2.46.0-1`, libogc `3.1.0-1`, newlib `4.6.0.20260123-4`, crtls `2.0.0-1` og general-tools `1.4.4-1`. De undersøgte images matcher derfor ikke hele det fastlåste versionssæt.
+
+Den aktuelle isolerede kontrol bruger `devkitpro/devkitppc:20260127` fastlåst til manifestdigest `sha256:f6e17cfed21368913d289d42b7ad1897ca4f699ca4e53ae4b4715cddadec2c7a` kun som byggemiljø. `VOXELIBRE_DEVKITPRO` er fjernet, og byggescriptet henter alle de oprindeligt fastlåste pakker inde i GitHubcontaineren med uændrede SHA256krav. Den anvendte DEVKITPROsti og GCCversion logges efter udpakning. Dette tester om HTTP 403 var specifik for runnerværten uden at ændre værktøjsversionerne. Resultatet afventer CIkørslen.

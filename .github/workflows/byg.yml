@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  DEVKITPPC_IMAGE: devkitpro/devkitppc:20260503@sha256:44cb1a920e1ec3ec7c06767493c3b85f8d643d6137cc4661f0201895ac6e4967
+  DEVKITPPC_IMAGE: devkitpro/devkitppc:20260127@sha256:f6e17cfed21368913d289d42b7ad1897ca4f699ca4e53ae4b4715cddadec2c7a
 
 jobs:
   byg:
@@ -28,17 +28,13 @@ jobs:
       - name: Byg alle artefakter i officielt devkitPPCimage
         run: |
           docker run --rm --entrypoint /bin/bash \
-            -e VOXELIBRE_DEVKITPRO=/opt/devkitpro \
             -v "$GITHUB_WORKSPACE:/work" \
             -w /work \
             "$DEVKITPPC_IMAGE" \
             -c '
               set -euo pipefail
-              export PATH="/opt/devkitpro/devkitPPC/bin:/opt/devkitpro/tools/bin:$PATH"
               apt-get update
               apt-get install -y --no-install-recommends zstd
-              powerpc-eabi-gcc --version
-              dkp-pacman -Q devkitppc-binutils devkitppc-mn10200-binutils devkitppc-gcc devkitppc-newlib devkitppc-rules devkitppc-crtls general-tools gamecube-tools libogc
               ./scripts/byg_konceptbevis.sh
             '
 

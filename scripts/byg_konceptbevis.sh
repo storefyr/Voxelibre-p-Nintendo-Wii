@@ -104,9 +104,6 @@ fetch() {
 
 for specification in "${PACKAGES[@]}"; do
 	IFS='|' read -r url filename expected <<< "$specification"
-	if [[ -n "${VOXELIBRE_DEVKITPRO:-}" && "$filename" == *.pkg.tar.zst ]]; then
-		continue
-	fi
 	fetch "$url" "$filename" "$expected"
 done
 fetch "$HACKMII_ISO_URL" iso_template.iso.bz2 "$HACKMII_ISO_BZ2_SHA256"
@@ -116,7 +113,7 @@ mkdir -p "$TOOLS_DIR" "$BUILD_DIR" "$ARTIFACT_DIR"
 
 for specification in "${PACKAGES[@]}"; do
 	IFS='|' read -r url filename expected <<< "$specification"
-	if [[ -z "${VOXELIBRE_DEVKITPRO:-}" && "$filename" == *.pkg.tar.zst ]]; then
+	if [[ "$filename" == *.pkg.tar.zst ]]; then
 		tar --warning=no-unknown-keyword --zstd -xf "$PACKAGE_CACHE/$filename" \
 			-C "$TOOLS_DIR" --strip-components=2
 	fi
@@ -147,17 +144,11 @@ if digest.hexdigest() != sys.argv[3]:
     raise SystemExit("SHA256 afviger for den udpakkede HackMii ISO")
 PY
 
-if [[ -n "${VOXELIBRE_DEVKITPRO:-}" ]]; then
-	if [[ ! -d "$VOXELIBRE_DEVKITPRO/devkitPPC" ]]; then
-		printf 'Den angivne devkitPro mappe findes ikke: %s\n' "$VOXELIBRE_DEVKITPRO" >&2
-		exit 1
-	fi
-	export DEVKITPRO="$VOXELIBRE_DEVKITPRO"
-else
-	export DEVKITPRO="$TOOLS_DIR"
-fi
-export DEVKITPPC="$DEVKITPRO/devkitPPC"
-export PATH="$TOOLS_DIR/tools/bin:$DEVKITPRO/tools/bin:$DEVKITPPC/bin:$PATH"
+export DEVKITPRO="$TOOLS_DIR"
+export DEVKITPPC="$TOOLS_DIR/devkitPPC"
+export PATH="$TOOLS_DIR/tools/bin:$DEVKITPPC/bin:$PATH"
+printf 'Anvender DEVKITPRO=%s\n' "$DEVKITPRO"
+powerpc-eabi-gcc --version
 export PAGER=cat
 WIT="$TOOLS_DIR/wit-v3.05a-r8638-x86_64/bin/wit"
 
