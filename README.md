@@ -28,13 +28,30 @@ Den efterfølgende A/Btest udskiftede kun apploaderen med den kommercielle refer
 
 Den efterfølgende BI2test beholdt referenceapploaderen og udskiftede kun BI2 med den kommercielle referenceBI2. Resultatet var `Sort skærm igen, frosset Wii`. Heller ikke referenceparret for apploader og BI2 er derfor tilstrækkeligt, og denne test skal heller ikke gentages.
 
-## Analysestatus efter TMDkontrol
+## Næste kontrol af common_key_index
 
-Den efterfølgende TMDtest beholdte referenceapploader, referenceBI2, egen DOL, ticket og `common_key_index = 151`, men ændrede TMDsystemversion fra IOS 21 til IOS 53. Destinationsresultatet var `Sort skærm igen, frosset Wii`. TMDsystemversion IOS 53 er derfor heller ikke tilstrækkelig alene, og denne test skal ikke gentages.
+TMDtesten beholdte referenceapploader, referenceBI2, egen DOL og den oprindelige ticket, men ændrede TMDsystemversion fra IOS 21 til IOS 53. Destinationsresultatet var `Sort skærm igen, frosset Wii`. TMDsystemversion IOS 53 er derfor ikke tilstrækkelig alene, og testen skal ikke gentages.
 
-Scriptcommit `88563c96deb5fe2c77406fd3fb9139911fd29108` og den åbne validering er bevaret i [VALIDERING.md](VALIDERING.md). Den kommercielle TMDfils faktiske SHA256 er ikke oplyst og registreres ikke som en gættet værdi.
+Næste kontrol bygger videre på TMDtesten og ændrer kun `common_key_index` fra `151` til `0` samt WITs to afledte maskebyte. WIT viser `151` som ukendt (`?`), mens den kommercielle reference bruger `0`. d2x’ faste fællesnøgle forklarer kun partitionsdekrypteringen, ikke den underliggende ESkontrol af ticket og signering. Nøgleindekset er derfor det aktuelle isolerede spor, men rodårsagen er ikke bevist.
 
-Næste handling er en kildebaseret afgrænsning af ticket og signering, cIOS samt DOLens discmiljø. Der er endnu ikke valgt en ny destinationskontrol. De tidligere scripts til apploader, BI2 og TMD skal ikke køres igen. Den aktuelle fil skal forblive TMDtesten, indtil en ny vejledning udtrykkeligt angiver et andet udgangspunkt. Kildefundene samles i [ANALYSE.md](ANALYSE.md), og den aktuelle status findes i [KONTROL.md](KONTROL.md).
+Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes kontrollen med én kommando:
+
+```bash
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/a669e8c9734f3030e0324e9990d3b3f35a7fd237/scripts/klargor_common_key_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+```
+
+Destinationsfilen skal stadig være TMDtesten med referenceapploader, referenceBI2, IOS 53, egen DOL og original ticket med nøgleindeks `151`. Den må ikke genoprettes eller erstattes før common keytesten. Den oprindelige basisfil skal stadig findes i destinationen eller en sikkerhedskopi med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Scriptet stopper uden ændringer, hvis forudsætningerne ikke er opfyldt. De ældre tests skal ikke gentages for at omgå et stop.
+
+Scriptet tillader kun tre ticketændringer: `0x1f1: 0x97 → 0x00`, `0x24c: 0x62 → 0x35` og `0x24d: 0x04 → 0x00`. TMD, DOL, apploader, BI2, `boot.bin`, FST, certifikat, `h3.bin`, DiscID, region, title key, signaturfelter og DATAoffset kontrolleres uændrede. IOS skal stadig være `53`.
+
+Efter sikker afmontering skal testen startes fra USBLoader GXs **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Vælg `konceptbevis [KBPP01].wbfs`, tryk på START og undlad HOME.
+
+- Stigende `Sekunder` viser, at nøgleindeks `0` sammen med det beholdte IOS 53 og referencepar tillader discstart. Det er stadig ikke en fuldt uafhængig åben startkæde.
+- Ingen tekst betyder, at heller ikke nøgleindeksændringen er tilstrækkelig. Ticket og TMDsignering, cIOS samt DOLens discmiljø skal derefter undersøges ét isoleret spor ad gangen.
+- Stop ved `TRIN 2: WPAD VENTER` peger på `WPAD_Init()` i discmiljøet.
+- `TRIN 2: WPAD OK` med stillestående `Sekunder` peger på den efterfølgende løkke i discmiljøet.
+
+Scriptcommit `a669e8c9734f3030e0324e9990d3b3f35a7fd237` er valideret med åbne syntetiske filer, negative stop og gentagen genoprettelse. RawURLen er byteidentisk. Rawscriptet gennemførte en frisk åben common keytest og genoprettelse med almindelig WIThentning og syntetiske referencekontrolsummer som ekstra argumenter. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under valideringen. Den kommercielle common keytest afventer destinationsprøve; dens faktiske SHA256 skal aflæses fra scriptets uddata. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
 
 ## Bygning
 

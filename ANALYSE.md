@@ -12,12 +12,16 @@ Den løse DOL og WBFSstarten er to forskellige prøver. Den tidligere løse DOL 
   [GameBooter.cpp](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/usbloader/GameBooter.cpp),
   [apploader.c](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/usbloader/apploader.c),
   [disc.c](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/usbloader/disc.c),
+  [frag.c](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/usbloader/frag.c),
   [sys.cpp](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/sys.cpp) og
   [libwbfs.c](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/libs/libwbfs/libwbfs.c).
 - d2x-cIOS, commit `33ad1eeeb8f562df99e7d7ca428fdd36e0e31be7`:
   [DIPplugin.c](https://raw.githubusercontent.com/wiidev/d2x-cios/33ad1eeeb8f562df99e7d7ca428fdd36e0e31be7/source/dip-plugin/plugin.c),
-  [ESplugin.c](https://raw.githubusercontent.com/wiidev/d2x-cios/33ad1eeeb8f562df99e7d7ca428fdd36e0e31be7/source/es-plugin/plugin.c) og
+  [ESplugin.c](https://raw.githubusercontent.com/wiidev/d2x-cios/33ad1eeeb8f562df99e7d7ca428fdd36e0e31be7/source/es-plugin/plugin.c),
+  [frag.c](https://raw.githubusercontent.com/wiidev/d2x-cios/33ad1eeeb8f562df99e7d7ca428fdd36e0e31be7/source/dip-plugin/frag.c) og
   [wiidisc.c](https://raw.githubusercontent.com/wiidev/d2x-cios/33ad1eeeb8f562df99e7d7ca428fdd36e0e31be7/source/cios-lib/libwbfs/wiidisc.c).
+- libogc v3.0.4, commit `20d90e944b83c8991538e88b00b1e5f309428e85`:
+  [common_crt0.S](https://raw.githubusercontent.com/devkitPro/libogc/20d90e944b83c8991538e88b00b1e5f309428e85/tuxedo/common_crt0.S).
 - USBLoader GX r1272s rettelser:
   [gamepatches.c](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/patches/gamepatches.c),
   [patchcode.c](https://raw.githubusercontent.com/wiidev/usbloadergx/8172a19c42943add5479fe4ceed72190874d59e2/source/patches/patchcode.c) og
@@ -70,7 +74,7 @@ d2x’ ESplugin bruger nemlig TMDens `sys_version` direkte i `__ES_RemoveError00
 os_kernel_set_version((((u32)titleMetaData->sys_version)<<16) | 0xFFFF);
 ```
 
-`IOCTL_ES_DIVERIFY` kalder `__ES_RemoveError002()` før `ES_HandleIoctlv()`. TMDens title ID skal desuden matche `config.title_id`, og `config.fakelaunch != 0` kræves. De egne ticket- og TMDtitle IDer er indbyrdes konsistente, men den faktiske kørselstilpasning og `fakelaunch` er ikke målt på destinationsmaskinellen. Den tidligere nedprioritering af TMD alene på grund af loaderens globale IOSvalg er derfor forladt. Ændringen fra IOS 21 til IOS 53 er nu en isoleret hypotese, ikke en bevist rodårsag.
+`IOCTL_ES_DIVERIFY` kalder `__ES_RemoveError002()` før `ES_HandleIoctlv()`. TMDens title ID skal desuden matche `config.title_id`, og `config.fakelaunch != 0` kræves. De statiske title IDer er nu kontrolleret på tværs af `boot.bin`, ticket og TMD: Alle peger på `00010000 4b425050` (`KBPP`), og WIT viser samme ID for disc, ticket, TMD og boot. Den faktiske kørselstilpasning og `fakelaunch` er stadig ikke målt på destinationsmaskinellen. Den efterfølgende destinationsprøve med IOS 53 gav `Sort skærm igen, frosset Wii`, så TMDsystemversion alene er ikke tilstrækkelig.
 
 ## WBFSgeometri og fragmentlæsning
 
@@ -100,9 +104,9 @@ Den gamle r1272kode beregner `n_wii_sec` med heltalsdivision:
 p->n_wii_sec = (p->n_hd_sec / p->wii_sec_sz) * p->hd_sec_sz;
 ```
 
-For den lille fil giver det `0`, fordi `12288 / 32768` afrundes til `0`. Den nyere WITformel giver `192`. Dette er en reel afvigelse, men ikke i sig selv bevis for startfejlen. `wbfs_disc_read` bruger WLBAtabellen direkte, og `wbfs_get_fragments` bruger primært `n_wbfs_sec_per_disc`. Slot `0` ligger inden for den beregnede discgrænse.
+For den lille fil giver det `0`, fordi `12288 / 32768` afrundes til `0`. Den nyere WITformel giver `192`. Dette er en reel afvigelse, men `n_wii_sec` bruges ikke af `wbfs_disc_read`, som læser gennem WLBAtabellen. Feltet indgår derimod i ledigplads og trimning.
 
-En lokal simulering af fragmentlisten med korrekte partitionsrelative adresser gav de forventede virtuelle adresser for partitionstabellen og begge DATAoffsets. Simuleringen er ikke en maskineltest og beviser ikke cIOSdekryptering. WBFSgeometri må derfor ikke ændres som en påstået rettelse uden en ny isoleret prøve.
+Start fra FAT bruger `get_frag_list()` og `set_frag_list()`. `wbfs_get_fragments()` og `frag_remap()` oversætter de allokerede WBFSblokke til en logisk fragmentliste, og d2x’ `Frag_Read()` nulfylder ikkeallokerede huller inden for `ff->size`, men returnerer fejl uden for størrelsen. Den faktiske remap og cIOSversion er ikke målt på destinationsmaskinellen. Geometrien er derfor hverken bevist som rodårsag eller endeligt udelukket, men der vælges ikke en geometriændring som næste kontrol.
 
 WIT rapporterede tidligere `file_size = 4194304` og `virtual_size = 4699979776` ved analyse af den direkte fil, mens den faktiske fillængde er 6.291.456 byte. Forskellen er ikke afklaret og må ikke bruges som korruptionsbevis uden yderligere kontrol.
 
@@ -110,11 +114,13 @@ WIT rapporterede tidligere `file_size = 4194304` og `virtual_size = 4699979776` 
 
 De egne discbilleder har nulstillede signaturfelter, og WIT rapporterer falsk signering. Den kommercielle reference har gyldigt signerede ticket og TMD ifølge WIT. Falsk signering er en kompatibilitetsfaktor, men er ikke bevist som den udløsende fejl, fordi cIOS normalt er beregnet til at håndtere sådanne discbilleder.
 
-Ticketbyte `0x1f1` er `151` i de egne filer og `0` i den kommercielle reference. Et lokalt eksperiment med `wit copy --common-key 0` ændrede kun to byte i `ticket.bin` og efterlod stadig falsk signering og IOS 21. Artefakten blev ikke sendt til Wii og er ikke en dokumenteret rettelse.
+Ticketbyte `0x1f1` er `151` i de egne filer og `0` i den kommercielle reference. WIT betegner `151` som `?`. Et reproduceret åbent eksperiment med `wit copy --common-key 0` ændrede tre byte i `ticket.bin`: `0x1f1: 0x97 → 0x00`, `0x24c: 0x62 → 0x35` og `0x24d: 0x04 → 0x00`. De to sidste er afledte maskebyte. Den tidligere notits om to byte er dermed korrigeret. Originaltesten beholdt falsk signering og IOS 21 og blev ikke sendt til Wii.
 
-HackMiis historiske kilde beskriver, at traditionelle IOS bruger common key 4, mens koreanske IOS kan vælge en anden nøgle ud fra ticketbyte `0x1f1`. En nyere offentlig [rivoændring](https://github.com/pudding-pudding00/rivo/pull/20) beskriver tilsvarende, at andre værdier end `1` behandles som standard Common Key 0. Den præcise opførsel i den installerede cIOS er ikke målt. Common key `151` er derfor nedprioriteret som selvstændig årsag, ikke endeligt udelukket.
+HackMiis historiske kilde beskriver, at traditionelle IOS bruger common key 4, mens koreanske IOS kan vælge en anden nøgle ud fra ticketbyte `0x1f1`. En nyere offentlig [rivoændring](https://github.com/pudding-pudding00/rivo/pull/20) beskriver tilsvarende, at andre værdier end `1` behandles som standard Common Key 0. Den præcise opførsel i den installerede cIOS er ikke målt.
 
-Kilden til d2x har i `source/cios-lib/libwbfs/wiidisc.c` funktionen `_decrypt_title_key()` med en fast fællesnøgle og uden kontrol af `common_key_index`. Det nedprioriterer en selvstændig ændring af indekset yderligere, men filen er ikke i sig selv bevis for hele den installerede cIOSstartkæde. ESpluginens `IOCTL_ES_DIVERIFY` kalder den underliggende EShåndtering, mens DIPpluginens læsesti vælger mellem fragment, WBFS, DVD og WOD. Den faktisk installerede cIOSbase og revision er stadig ukendt.
+Kilden til d2x har i `source/cios-lib/libwbfs/wiidisc.c` funktionen `_decrypt_title_key()` med en fast fællesnøgle og uden kontrol af `common_key_index`. Det forklarer kun partitionsdekrypteringen. ESpluginens `IOCTL_ES_DIVERIFY` kalder den underliggende EShåndtering, men selve kontrollen af ticket og signering fremgår ikke af koden i den medfølgende ESplugin. Den faste nøgle er derfor ikke bevis for, at ES accepterer indeks `151`. DIPpluginens læsesti vælger mellem fragment, WBFS, DVD og WOD. Den faktisk installerede cIOSbase og revision er stadig ukendt.
+
+En åben A/B på den syntetiske IOS 53tilstand bekræftede, at både direkte WBFSkopiering og mappekomposition kun ændrer de tre nævnte ticketbyte. TMD forblev IOS 53, og DOL, apploader, BI2, title key og signaturfelter var byteidentiske. Common keyindekset er derfor valgt som næste isolerede variabel, ikke som en bevist rettelse.
 
 ## Apploader og hukommelsesinitialisering
 
@@ -169,15 +175,27 @@ Destinationsprøven med kommerciel referenceapploader og den oprindelige BI2 gav
 
 Den tidligere `program/source/main.c` kaldte `VIDEO_Init()` og derefter `WPAD_Init()`, før billedbuffer blev allokeret, `VIDEO_SetBlack(FALSE)` blev kaldt og den første tekst blev vist. En fejl i `WPAD_Init()` kunne derfor give sort skærm uden at nå programmets synlige tekst. Den tidligere løse DOL virkede under Homebrew Launcher, mens HOMEfejlen viser, at styrings- og returmiljøet skal holdes adskilt fra WBFScontaineren. Den præcise nye DOL er efterfølgende kontrolleret som løs fil og meldtes med `Sekunder stiger.` Det dokumenterer initialiseringen i miljøet i Homebrew Launcher, men ikke i discmiljøet.
 
+libogc v3.0.4s `tuxedo/common_crt0.S` viser, at `__app_start` kalder `PPCEarlyInit`, `PPCExcptInit`, `KThreadInit`, `KIrqInit`, `SYS_Init` og `SYS_PreMain` før `main()`. Manglende systeminitialisering i DOLens startkode er derfor ikke hovedhypotesen. En discspecifik fejl under disse kald eller senere i `main()` er ikke udelukket.
+
 r1272 laver også rettelser i DOLen før startpunktet. Standardværdierne har `videoPatchDol = OFF`, `videopatch = OFF`, `Hooktype = 0` og `GameAspectRatio = ASPECT_SYSTEM_DEFAULT`. `Anti_002_fix()` køres uafhængigt af disse valg, men dets 12bytemønster findes ikke i den tidligere koncept-DOL. De faktiske globale indstillinger er ikke aflæst, så disse rettelser er ikke endeligt udelukket. De er ikke ændret i den valgte test.
 
 ## Konklusion og næste handling
 
-Der er ikke grundlag for at ændre `common_key_index`, IOS, ticket, apploader, BI2, PALtilstand, DOL og WBFSgeometri samtidigt. Referenceapploaderen med oprindelig BI2, referenceapploaderen med referenceBI2 og den efterfølgende TMDtest med IOS 53 gav alle sort skærm og frysning. Ingen af disse tests skal gentages.
+Der er ikke grundlag for at ændre `common_key_index`, IOS, ticket, apploader, BI2, PALtilstand, DOL og WBFSgeometri samtidigt. Referenceapploaderen med oprindelig BI2, referenceapploaderen med referenceBI2 og TMDtesten med IOS 53 gav alle sort skærm og frysning. Ingen af disse tests skal gentages.
 
-Scriptcommit `88563c96deb5fe2c77406fd3fb9139911fd29108` ændrede kun TMDsystemversion og de to WITafledte byte som dokumenteret i [VALIDERING.md](VALIDERING.md). Destinationsresultatet viser, at denne ændring ikke var tilstrækkelig. Den kommercielle TMDfils faktiske SHA256 er ikke oplyst.
+Næste isolerede variabel er ticketens `common_key_index`. WIT viser værdien `151` som ukendt, og den faste fællesnøgle i d2x’ partitionsdekryptering beviser ikke, at den underliggende ESkontrol accepterer indekset. Title IDer er statisk konsistente, og DOLens `crt0` udfører systeminitialisering, så disse to enkle forklaringer er ikke valgt.
 
-Næste handling er at afgrænse ticket og signering, den faktiske cIOSstartkæde samt DOLens discmiljø gennem kilder og målinger. Der skal vælges én ny isoleret variabel ad gangen. Der er endnu ikke udstedt en ny destinationskommando. Den aktuelle fil skal forblive TMDtesten, indtil en ny vejledning udtrykkeligt angiver et andet udgangspunkt.
+Scriptcommit `a669e8c9734f3030e0324e9990d3b3f35a7fd237` kræver den seneste TMDtest med referenceapploader, referenceBI2, IOS 53, egen DOL og original ticket med indeks `151`. Den oprindelige basisfil skal findes med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Scriptet tillader kun `0x1f1: 0x97 → 0x00`, `0x24c: 0x62 → 0x35` og `0x24d: 0x04 → 0x00` i `ticket.bin`. TMD, DOL, apploader, BI2, title key, signaturfelter og øvrige uddragne filer skal forblive byteidentiske.
+
+Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes common keytesten med:
+
+```bash
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/a669e8c9734f3030e0324e9990d3b3f35a7fd237/scripts/klargor_common_key_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+```
+
+Den aktuelle fil skal forblive TMDtesten og må ikke genoprettes før testen. Start skal ske fra USBLoader GXs spiloversigt med WBFSfiler, ikke gennem Homebrew Launcher. Der trykkes ikke på HOME. Stigende `Sekunder` viser, at nøgleindeks `0` sammen med det beholdte IOS 53 og referencepar tillader discstart. Ingen tekst betyder, at heller ikke nøgleindeksændringen er tilstrækkelig, og at ticket og TMDsignering, cIOS samt DOLens discmiljø derefter skal undersøges ét isoleret spor ad gangen. Stop ved `WPAD VENTER` peger på `WPAD_Init()` i discmiljøet, mens `WPAD OK` med stillestående tæller peger på den efterfølgende løkke.
+
+Scriptet er valideret med åbne syntetiske filer, direkte kopiering og mappekomposition, sikre fejlstop og gentagen genoprettelse. Begge byggemåder gav den syntetiske kontrolsum `83ae5335f8b2fe40632710da10f5135babdae3aaf68f995ab675a5baad5ca243` oven på den syntetiske TMDtest `1d248187783fc08d38fb028fb00e8a1d6c1efc873c40ddb7ac721710d4ddb108`. Disse er ikke den nonstokastiske instans’ kommercielle kontrolsummer. RawURLen er byteidentisk. Rawscriptet gennemførte en frisk åben test og genoprettelse med almindelig WIThentning og syntetiske referencekontrolsummer som ekstra argumenter. Standardkommandoen med kommercielle standardværdier er ikke kørt mod en kommerciel fil under valideringen. Den kommercielle common keydestinationsprøve afventer. Den fulde fremgangsmåde findes i [KONTROL.md](KONTROL.md), og testresultaterne findes i [VALIDERING.md](VALIDERING.md).
 
 ## Separat HOMEspor
 

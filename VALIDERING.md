@@ -157,13 +157,13 @@ To kommercielle metadataaflæsninger har samme apploaderstørrelse og apploaderk
 
 ## Kildekontrol af WBFS og apploader
 
-Den gamle r1272beregning af `n_wii_sec` giver `0` for de små WBFSfiler på grund af heltalsdivision. Læsning af discen bruger imidlertid WLBAtabellen direkte, og fragmentgenereringen bruger primært `n_wbfs_sec_per_disc`. En lokal offsetsimulering gav de forventede virtuelle adresser for partitionstabeller og DATAoffsets. Geometrien er derfor ikke udråbt til rodårsag.
+Den gamle r1272beregning af `n_wii_sec` giver `0` for de små WBFSfiler på grund af heltalsdivision. `wbfs_disc_read` bruger imidlertid WLBAtabellen direkte og ikke `n_wii_sec`. Start fra FAT bruger desuden `get_frag_list()` og `set_frag_list()`, hvor d2x nulfylder ikkeallokerede huller inden for fragmentlistens størrelse. Den faktiske remap og cIOSversion er ikke målt på destinationsmaskinellen. Geometrien er derfor ikke udråbt til rodårsag, men heller ikke endeligt udelukket.
 
 WITs fastlåste kilde ved commit `fc1c0b840cb3ac41ca6e4f1d5e16da12b47eab58` kalder feltet ved byte `0x0a` for `wbfs_version` med kommentaren “informative version number”. r1272s ældre struktur kalder samme område `padding`. Feltet er derfor ikke dokumenteret som årsag til startfejlen. Metadatascriptet bruger nu betegnelsen `Informativ WBFSversion (wbfs_version)`.
 
 HackMiiapploaderen har `entry` `0x81200000`, `size` `0x2000`, `trailer` `0x1000` og en billedstørrelse på 12.320 byte. r1272 indlæser den ved `0x81200000` og kalder dens startpunkt. Apploaderen nulstiller DOLens BSS. Loaderens `AppCleanUp()` nulstiller ikke apploaderens eget BSSområde, men det er ikke bevist, at dette forårsager frysningen. Alle egne DOLhoveder består HackMiiapploaderens egen validering af offsetjustering, adresser og startpunkt. Det overlappende område for apploader og DOL i den direkte skabelon er heller ikke en eneårsag, fordi de FSTgenskabte varianter med en anden placering også fejler.
 
-Et lokalt eksperiment med common key ændrede kun to ticketbyte og blev ikke testet på Wii. Common key `151` er nedprioriteret, men den installerede cIOSopførsel er ikke målt. Der er ikke fremstillet en ny artefakt med kombinerede ændringer.
+De reproducerede åbne eksperimenter med common key ændrede tre ticketbyte og er dokumenteret nedenfor. Common key `151` er nu det næste isolerede spor, men den installerede cIOSopførsel er stadig ikke målt. Der er ikke fremstillet en artefakt med kombinerede ændringer.
 
 ## Gennemført kontrol af den præcise nye DOL som løs fil
 
@@ -229,7 +229,7 @@ Følgende åbne kontroller er bestået:
 
 WITværten gav HTTP 502 under de tidligere lokale BI2test og ved den daværende rawkørsel. Funktionstestene og rawkørslen brugte det allerede SHA256verificerede WITarkiv som midlertidig testdublet, som blev fjernet omgående efter hver testperiode. Almindelig WIThentning var derfor ikke dokumenteret som bestået for netop den daværende BI2rawkørsel. Den efterfølgende TMDvalidering nedenfor gennemførte derimod almindelig WIThentning uden testdublet.
 
-Den kommercielle BI2test blev efterfølgende startet fra USBLoader GXs spiloversigt. Destinationsresultatet var `Sort skærm igen, frosset Wii`. Referenceapploaderen og referenceBI2 er dermed ikke tilstrækkelige som par, og testen skal ikke gentages. Testfilens faktiske SHA256 er ikke oplyst og registreres ikke som en gættet værdi. Ingen kommerciel fil eller genereret test-WBFS er versionsstyret.
+Den kommercielle BI2test blev efterfølgende startet fra USBLoader GXs spiloversigt. Destinationsresultatet var `Sort skærm igen, frosset Wii`. Referenceapploaderen og referenceBI2 er dermed ikke tilstrækkelige som par, og testen skal ikke gentages. Testfilens faktiske SHA256 er ikke oplyst og registreres ikke som en gættet værdi. Ingen kommerciel fil eller genereret WBFStestfil er versionsstyret.
 
 ## Isoleret TMDkontrol efter BI2fejl
 
@@ -241,7 +241,7 @@ curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/
 
 Destinationsfilen skal stadig være BI2testen med referenceapploader og referenceBI2. Den egne DOL, den oprindelige ticket, `common_key_index = 151`, DATAoffset og alle øvrige kontrollerede metadata skal bevares. Den oprindelige basisfil skal findes med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Scriptet stopper uden destinationsændring, hvis disse forudsætninger ikke er opfyldt.
 
-Kildegrundlaget er d2xcommit `33ad1eeeb8f562df99e7d7ca428fdd36e0e31be7`. `__ES_RemoveError002()` bruger `titleMetaData->sys_version` direkte gennem `os_kernel_set_version()`, og `IOCTL_ES_DIVERIFY` kalder funktionen før `ES_HandleIoctlv()`. Samtidig bruger `_decrypt_title_key()` i `source/cios-lib/libwbfs/wiidisc.c` en fast fællesnøgle uden at læse `common_key_index`. Det gør TMDsystemversion til det aktuelle isolerede spor og common keyændring til et svagere spor. Den installerede cIOSopførsel, kørselstilpasning af title ID og `fakelaunch` er stadig ikke målt.
+Kildegrundlaget er d2xcommit `33ad1eeeb8f562df99e7d7ca428fdd36e0e31be7`. `__ES_RemoveError002()` bruger `titleMetaData->sys_version` direkte gennem `os_kernel_set_version()`, og `IOCTL_ES_DIVERIFY` kalder funktionen før `ES_HandleIoctlv()`. Samtidig bruger `_decrypt_title_key()` i `source/cios-lib/libwbfs/wiidisc.c` en fast fællesnøgle uden at læse `common_key_index`. Det gjorde på daværende tidspunkt TMDsystemversion til det daværende isolerede spor og common keyændring til et svagere spor. Den efterfølgende kildekontrol og TMDfejl har siden gjort common keyindekset til næste spor, som dokumenteret nedenfor. Den installerede cIOSopførsel, kørselstilpasning af title ID og `fakelaunch` er stadig ikke målt.
 
 TMDen har signaturtype `0x10001`, payload ved `0x140` og `sys_version` ved absolut offset `0x184`. IOSens lave byte ved `0x18b` ændres fra `0x15` til `0x35`. WIT ændrer desuden `0x19a` og `0x19b`. Følgende åbne kontroller er bestået:
 
@@ -251,8 +251,35 @@ TMDen har signaturtype `0x10001`, payload ved `0x140` og `sys_version` ved absol
 - Trevejs sammenligningen tillod kun `0x18b`, `0x19a` og `0x19b` fra BI2testen til TMDtesten. TMDens indholdskontrolsum ved `0x1f4` til `0x207` forblev uændret. DOL, apploader, BI2, `boot.bin`, FST, ticket, certifikat, `h3.bin`, DiscID og region bestod de krævede bytesammenligninger.
 - DATAoffset forblev `0xf800000`, og `common_key_index` forblev `151`. WIT copy, WIT verify og efterfølgende udpakning blev gennemført før installation.
 - Sikkerhedskopi, genoprettelse, gentagen genoprettelse og bevarelse af både basisfil og testfil bestod. En ændret destination eller testkopi blev afvist uden overskrivning.
-- Allerede IOS 53, forkerte apploader- og BI2kontrolsummer, oprindelig destinationsfil, manglende originalkopi og en destinationsfil på 6.291.457 byte stoppede uden destinationsændring. Den store fil stoppede på størrelseskontrollen før kontrolsumberegning.
+- Allerede IOS 53, forkerte kontrolsummer for apploader og BI2, oprindelig destinationsfil, manglende originalkopi og en destinationsfil på 6.291.457 byte stoppede uden destinationsændring. Den store fil stoppede på størrelseskontrollen før kontrolsumberegning.
 - `bash -n`, syntakskontrol af begge indlejrede Pythonblokke, artefakternes SHA256SUMS, `git diff --check` samt sprog- og stedordskontrol blev bestået.
 - RawURLen var byteidentisk med scriptfilen. Rawscriptet gennemførte en frisk åben syntetisk TMDtest og genoprettelse med almindelig WIThentning og syntetiske referencekontrolsummer som ekstra argumenter. Ingen testdublet blev brugt. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under valideringen.
 
 Den kommercielle TMDtest blev efterfølgende startet fra USBLoader GXs spiloversigt. Destinationsresultatet var `Sort skærm igen, frosset Wii`. TMDsystemversion IOS 53 er dermed ikke tilstrækkelig alene, og testen skal ikke gentages. Testfilens faktiske SHA256 er ikke oplyst og registreres ikke som en gættet værdi. Den aktuelle analysestatus findes i [KONTROL.md](KONTROL.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
+
+## Isoleret common keykontrol efter TMDfejl
+
+Scriptcommit `a669e8c9734f3030e0324e9990d3b3f35a7fd237` bygger videre på den fejlede TMDtest og ændrer kun `common_key_index` fra `151` til `0` samt WITs to afledte maskebyte. Kommandoen er:
+
+```bash
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/a669e8c9734f3030e0324e9990d3b3f35a7fd237/scripts/klargor_common_key_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
+```
+
+Destinationsfilen skal stadig være TMDtesten med referenceapploader, referenceBI2, IOS 53, egen DOL og original ticket med nøgleindeks `151`. Den oprindelige basisfil skal findes med SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Scriptet stopper uden destinationsændring, hvis forudsætningerne ikke er opfyldt.
+
+WIT viser nøgleindeks `151` som `?`, mens den kommercielle reference bruger `0`. d2x’ `_decrypt_title_key()` bruger en fast fællesnøgle uden at læse indekset, men det forklarer kun partitionsdekrypteringen. Den underliggende ESkontrol af ticket og signering er ikke synlig i koden for den medfølgende ESplugin. De statiske title IDer i `boot.bin`, ticket og TMD er konsistente, og libogc v3.0.4s `crt0` kalder `PPCEarlyInit`, `SYS_Init` og `SYS_PreMain` før `main()`. Nøgleindekset er derfor valgt som næste isolerede hypotese, ikke som en bevist rodårsag.
+
+Følgende åbne kontroller er bestået:
+
+- Direkte WBFSkopiering med `wit copy --common-key 0` ændrede kun `ticket.bin` ved `0x1f1`, `0x24c` og `0x24d`. Den tidligere notits om to byte er korrigeret til tre.
+- Samme transformation på den syntetiske IOS 53tilstand beviste, at TMD forblev `0000000100000035`, og at DOL, apploader, BI2, title key og signaturfelter var byteidentiske.
+- Mappekomposition gav samme resultat som direkte kopiering. Begge byggemåder frembragte den syntetiske common keytest med SHA256 `83ae5335f8b2fe40632710da10f5135babdae3aaf68f995ab675a5baad5ca243` oven på den syntetiske TMDtest `1d248187783fc08d38fb028fb00e8a1d6c1efc873c40ddb7ac721710d4ddb108`. Begge værdier er udelukkende syntetiske og ikke den nonstokastiske instans’ kommercielle testværdier.
+- De præcise ticketændringer er `0x1f1: 0x97 → 0x00`, `0x24c: 0x62 → 0x35` og `0x24d: 0x04 → 0x00`. Ingen andre uddragne filer eller byte ændredes.
+- DATAoffset forblev `0xf800000`, `common_key_index` ændredes fra `151` til `0`, og TMDsystemversion forblev IOS `53`. WIT copy, WIT verify og efterfølgende udpakning blev gennemført før installation.
+- Sikkerhedskopi, genoprettelse, gentagen genoprettelse og bevarelse af både basisfil og testfil bestod. En ændret destination eller testkopi blev afvist uden overskrivning.
+- Allerede ændret ticket, forkerte kontrolsummer for apploader og BI2, IOS 21, oprindelig destinationsfil, manglende originalkopi og en destinationsfil på 6.291.457 byte stoppede uden destinationsændring. Den store fil stoppede på størrelseskontrollen før kontrolsumberegning.
+- Forventede stop med `ValueError` vises nu som en kort dansk meddelelse, som begynder med `Stop:`, uden Pythontraceback. Uventede programmeringsfejl kan stadig vises med traceback.
+- `bash -n`, syntakskontrol af begge indlejrede Pythonblokke, artefakternes SHA256SUMS, `git diff --check` samt sprog-, stedords- og terminologikontrol blev bestået.
+- RawURLen var byteidentisk med scriptfilen. Rawscriptet gennemførte en frisk åben syntetisk common keytest og genoprettelse med almindelig WIThentning og syntetiske referencekontrolsummer som ekstra argumenter. Ingen testdublet blev brugt. Standardkommandoen med de kommercielle standardværdier er ikke kørt mod en kommerciel fil under valideringen.
+
+Den kommercielle common keytest afventer destinationsprøve på Wii. Dens faktiske SHA256 kendes først fra scriptets uddata. Et eventuelt vellykket resultat vil vise start med nøgleindeks `0` og det beholdte IOS 53 og referencepar, men ikke en fuldt uafhængig åben startkæde. Ingen kommerciel fil eller genereret WBFStestfil er versionsstyret. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), og kildeanalysen findes i [ANALYSE.md](ANALYSE.md).
