@@ -12,6 +12,8 @@ Det endelige sigte er stadig `Voxelibre.wbfs`, men Voxelibre bygges først vider
 
 Den løse `/konceptbevis/boot.dol` på 315.008 byte virkede gennem USBLoader GX’ Homebrew Launcher med tekst og sekunderæller. Det dokumenterer DOLfilen og PALvideoinitialiseringen, men ikke WBFSstarten. Efter HOME opstod sort skærm med en bred rød kant uden tekst og frysning. Årsagen til HOMEfejlen er ikke fastlagt.
 
+Den præcise nye DOL på 315.072 byte med SHA256 `7167a28d8936b344215c51d620793dfd119d55bb1ed497211be86210f204261e` er efterfølgende startet gennem Homebrew Launcher og meldtes med `Sekunder stiger.` Videoinitialiseringen, `WPAD_Init()` og tælleløkken virker dermed i miljøet i Homebrew Launcher. Det beviser ikke deres funktion i discmiljøet, men flytter hovedmistanken til led i discstartkæden før DOLens første synlige markør.
+
 Også `kontrol [KBCP01].wbfs` med skabelonens originale `main.dol` gav sort skærm og frysning fra spiloversigten. Den efterfølgende `original [TMPLTP].wbfs` gav samme resultat.
 
 Inspektion af den sidstnævnte fil viste imidlertid, at den ikke var en direkte kopi af HackMiis ISO. WIT havde genskabt den fra en FSTmappe, ændret regionen til Japan og flyttet datapartitionen til `0xf800000`. Resultatet dokumenterer derfor fejlen for den FSTgenskabte variant, ikke for den oprindelige HackMii ISO.
@@ -22,28 +24,28 @@ Referencekontrollen er gennemført med **USBLoader GX 3.0 revision 1272**: komme
 
 Den nuværende `konceptbevis [KBPP01].wbfs` har SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`. Den er nu også startet på Wii fra spiloversigten og gav sort skærm og frysning uden synlige trinmarkører. Den tidligere version med SHA256 `e85333102b0aa6bb7ab574ba1df26932e8e49282ee77a2a97cf9eeb63ce2c8ec` gav samme hovedresultat.
 
-## Næste kontrol af den præcise nye DOL som løs fil
+## Næste kontrol af apploaderen i discstartkæden
 
-WBFSresultatet kan ikke skelne mellem fejl i den nye DOLs initialisering og fejl tidligere i discstartkæden. Den præcise nye DOL skal derfor kontrolleres gennem Homebrew Launcher, før apploaderen eller TMD ændres. Dette er ikke et WBFSbevis.
-
-Filkontrollen har vist, at `apps/konceptbevis/boot.dol` stadig har den gamle SHA256 `7b8390443f48255f09493263ee011c034f8646ec6222743f7ce37c0ff60dc596`. Der er ikke oprettet en ny DOLbackup, så ingen genoprettelse er nødvendig.
+Den nye løse DOL virker, men den nye WBFSfil gav sort skærm uden trinmarkører. Næste enkeltvariable kontrol udskifter derfor kun HackMiiapploaderen med referenceapploaderen fra en allerede virkende kommerciel WBFSfil. Egen DOL, BI2, FST, ticket, certifikat, DiscID, region, `common_key_index` og IOS skal forblive uændrede.
 
 Når USBlagerpinden er monteret som `/run/media/cric/WII`, forberedes kontrollen med én kommando:
 
 ```bash
-curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/36c6f3c361c5f45180ed8acff6c031ce6f449023/scripts/klargor_video_dol_usb.sh' | bash -s -- /run/media/cric/WII
+curl -fsSL 'https://raw.githubusercontent.com/storefyr/Voxelibre-p-Nintendo-Wii/f5aef46fa7fff1cb351915b6d0bbd1041edffc2d/scripts/klargor_apploader_kontrol_usb.sh' | bash -s -- /run/media/cric/WII
 ```
 
-Kommandoen kører scriptet i en separat `bash`-proces, så en scriptfejl ikke kan lukke terminalen. Scriptet kontrollerer den gamle kontrolsum, henter og verificerer den nye DOL, laver en entydig sikkerhedskopi og viser en genoprettelseskommando. WBFSfilen og loaderens cachefiler berøres ikke.
+Kommandoen kører scriptet i en separat `bash`-proces. Scriptet kræver basisfilens kendte SHA256 `0f046be7cbeca598242de114d93c862b3081a2cec91c3f444e6a1d5ffcdd2765`, henter den fastlåste WITversion og leder efter donorapploaderen med SHA256 `b755f9ddd60d749f0b32146264d453023b0f6109fcb5cd6b6b06268ee32cacb3`. Kun apploaderen uddrages; hele kommercielle WBFSfiler kontrolsummeres ikke. Donorens filnavn, spiltitel og DiscID vises ikke.
 
-Efter sikker afmontering åbnes **Homebrew Launcher** i USBLoader GX. Vælg `/konceptbevis/...`, derefter `boot.dol` og **Load**. Der trykkes ikke på HOME under testen. Den sidste synlige linje og om `Sekunder` stiger, er det nødvendige resultat.
+Testfilen bygges og verificeres lokalt, før den lægges under det kendte filnavn. En entydig sikkerhedskopi og et genoprettelsesscript oprettes under `wbfs/kontrol-backup-XXXXXX`. Donorapploaderen forbliver kun på den lokale USBlagerpind og versionsstyres ikke.
 
-- Ingen tekst betyder, at den nye DOL heller ikke når videomarkøren som løs fil.
-- Stop ved `TRIN 2: WPAD VENTER` peger på `WPAD_Init()`.
-- `TRIN 2: WPAD OK` med en stillestående tæller peger på den efterfølgende løkke.
-- En stigende tæller viser, at den løse DOL virker, og at WBFSfejlen skal findes før videomarkøren.
+Efter sikker afmontering skal testen startes fra USBLoader GXs **spiloversigt med WBFSfiler**, ikke fra Homebrew Launcher. Vælg `konceptbevis [KBPP01].wbfs`, tryk på START og undlad HOME. Den sidste synlige linje og om `Sekunder` stiger, er det nødvendige resultat.
 
-Den selvstændige vejledning med genoprettelse findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
+- Stigende `Sekunder` viser, at donorapploaderen tillader discstart. Det er ikke et bevis for en fuldt uafhængig åben apploader.
+- Ingen tekst betyder, at apploaderen alene ikke er tilstrækkelig; samspillet med BI2 og tidligere led skal derefter undersøges.
+- Stop ved `TRIN 2: WPAD VENTER` peger på `WPAD_Init()` i discmiljøet.
+- `TRIN 2: WPAD OK` med stillestående `Sekunder` peger på den efterfølgende løkke i discmiljøet.
+
+Scriptet er valideret med åben A/A, en åben syntetisk A/B med større apploader, genoprettelse, sikre fejlstop og den præcise fjernkommando. Den kommercielle donor har ikke været tilgængelig lokalt, så standarddonorforløbet og den kommercielle destinationsprøve er endnu ikke dokumenteret som bestået. Den selvstændige vejledning findes i [KONTROL.md](KONTROL.md), den fulde validering i [VALIDERING.md](VALIDERING.md), og kildefundene er samlet i [ANALYSE.md](ANALYSE.md).
 
 ## Bygning
 
